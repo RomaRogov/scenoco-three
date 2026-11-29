@@ -16,8 +16,8 @@ three.js and Unity; the project's rules card says where SceNoCo differs.
   `node_modules/@scenoco-three/core/AGENTS.md`.
 - **When the game first needs something:** that paragraph of the card's "When the game needs it",
   its UI paragraph before any UI, or a package's own `API.md` once you install it.
-- **When a signature is unclear:** search `node_modules/@scenoco-three/core/API.md`, rather than
-  reading `dist/` or the source.
+- **When a signature is unclear:** search `node_modules/@scenoco-three/core/API.md` — or `TESTING.md`
+  beside it, for tests — rather than reading `dist/` or the source.
 
 ## Start
 
