@@ -75,6 +75,109 @@ describe('the game from Playwright', () => {
     expect(await page.evaluate(() => __scenoco.clock!())).toEqual(before); // held: real time does not move it
   }, 60_000);
 
+  it("takes what a test tends to write: seconds, Unity's key names, get()", async () => {
+    const seen = await page.evaluate(async () => {
+      await __scenoco.reload!(3);
+      const at = ((await __scenoco.clock!()) as { frame: number }).frame;
+      await __scenoco.stepSeconds!(0.5);
+      await __scenoco.step!(0.25); // not a whole count: seconds
+      const frames = ((await __scenoco.clock!()) as { frame: number }).frame - at;
+      const x = () => __scenoco.eval!('find(Paddle).node.position.x') as Promise<number>;
+      const before = await x();
+      await __scenoco.keyDown!('left'); // Unity's name for the left arrow
+      await __scenoco.stepFrames!(20);
+      await __scenoco.keyUp!('left');
+      const now = (__scenoco.eval as unknown as (code: string) => unknown)('Time.frameCount'); // an expression: its value, not a promise
+      return { frames, moved: (await x()) < before, sync: typeof now === 'number', same: (__scenoco.get as unknown as (t: string) => unknown)('Paddle') === (__scenoco.find as unknown as (t: string) => unknown)('Paddle') };
+    });
+    expect(seen).toEqual({ frames: 45, moved: true, sync: true, same: true });
+  }, 60_000);
+
+  it('under Playwright: no bar over the canvas; objects clicked where they are drawn; an outline over them', async () => {
+    const seen = await page.evaluate(async () => {
+      const b = __scenoco as unknown as Record<string, (...a: unknown[]) => unknown>;
+      await b.reload!(1);
+      const canvas = document.querySelector('canvas')!.getBoundingClientRect();
+      const paddle = b.screenPoint!('Paddle') as [number, number];
+      const hit = document.elementFromPoint(...paddle)?.tagName;
+      let refused = '';
+      try {
+        await b.click!('Nothing');
+      } catch (e) {
+        refused = (e as Error).message;
+      }
+      await b.click!('Paddle');
+      // Pure green, which breakout never draws: counted in the frame as drawn, before and with the outline.
+      const green = () =>
+        new Promise<number>((resolve) =>
+          requestAnimationFrame(() => {
+            const gl = document.querySelector('canvas')!.getContext('webgl2')!;
+            const px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+            gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px);
+            let n = 0;
+            for (let i = 0; i < px.length; i += 4) if (px[i + 1]! > 200 && px[i]! < 60 && px[i + 2]! < 60) n++;
+            resolve(n);
+          }),
+        );
+      const before = await green();
+      const outlined = await b.highlight!('Brick', '#00ff00');
+      const lit = await green();
+      await b.highlight!(null);
+      const after = await green();
+      return { bar: !!document.getElementById('scenoco-bar'), top: canvas.top, paddleOnCanvas: hit === 'CANVAS', refused, outlined, before, lit, after };
+    });
+    expect(seen).toMatchObject({ bar: false, top: 0, paddleOnCanvas: true });
+    expect(seen.refused).toMatch(/neither a data-button .* nor an object of the game/);
+    expect(seen.outlined).toBeGreaterThan(0);
+    expect(seen.lit).toBeGreaterThan(seen.before + 500);
+    expect(seen.after).toBeLessThan(seen.before + 50);
+  }, 60_000);
+
+  it('names an object the same way in every call: "#name", a class or its name, a behaviour, a node', async () => {
+    const same = await page.evaluate(async () => {
+      const b = __scenoco as unknown as Record<string, (...a: unknown[]) => unknown>;
+      const paddle = b.find!('Paddle') as { node: object; constructor: new () => unknown };
+      const Paddle = paddle.constructor;
+      const backdrop = b.node!('backdrop');
+      const point = (t: unknown) => JSON.stringify(b.screenPoint!(t));
+      const rows = (t: unknown) => (b.telemetry!(t) as unknown[]).length;
+      const highlighted = async (t: unknown) => {
+        const n = await b.highlight!(t);
+        await b.highlight!(null);
+        return n;
+      };
+      const looked = async (t: unknown) => {
+        await b.view!({ cameraPos: [0, 2, 30], lookAt: t });
+        const shot = document.querySelector('canvas')!.toDataURL().length;
+        await b.view!(null);
+        return shot > 0;
+      };
+      await b.click!(paddle);
+      await b.click!(Paddle);
+      await b.click!(paddle.node);
+      return {
+        find: b.find!(Paddle) === paddle && b.get!(Paddle) === paddle && (b.findAll!(Paddle) as unknown[])[0] === paddle,
+        node: b.node!('#backdrop') === backdrop,
+        point: new Set([point('Paddle'), point(Paddle), point(paddle), point(paddle.node)]).size,
+        telemetry: [rows('Paddle'), rows(Paddle), rows(paddle)],
+        telemetryNode: (b.telemetry!(backdrop) as { name: string }).name === (b.telemetry!('#backdrop') as { name: string }).name,
+        highlight: [await highlighted('Paddle'), await highlighted(Paddle), await highlighted(paddle), await highlighted(paddle.node), await highlighted('#backdrop')],
+        view: [await looked('Paddle'), await looked(paddle), await looked('#backdrop'), await looked('backdrop')],
+      };
+    });
+    expect(same).toEqual({ find: true, node: true, point: 1, telemetry: [1, 1, 1], telemetryNode: true, highlight: [1, 1, 1, 1, 1], view: [true, true, true, true] });
+  }, 60_000);
+
+  it('reads a class as rows, each where it is, as its type says', async () => {
+    const read = await page.evaluate(() => {
+      const t = __scenoco.telemetry as unknown as (target: string) => { on: string; at: number[]; [k: string]: unknown }[];
+      return { whole: t('Paddle')[0]!, field: t('Paddle.speed')[0]!, x: __scenoco.eval!('find(Paddle).node.position.x') as unknown as number };
+    });
+    expect(read.whole.at).toHaveLength(3);
+    expect(read.whole.at[0]).toBeCloseTo(read.x, 2);
+    expect(read.field).toMatchObject({ at: read.whole.at, speed: read.whole.speed });
+  }, 60_000);
+
   it('replays the active scene the same way after reload, with a field set from the page', async () => {
     const replays = await page.evaluate(async () => {
       const play = async () => {
@@ -193,5 +296,18 @@ describe('the game from Playwright', () => {
     // What a page on another site would send: the editor's endpoints say no.
     const from = { 'sec-fetch-site': 'cross-site' };
     expect((await fetch(`${url}__scenoco/set`, { method: 'POST', headers: from, body: '{}' })).status).toBe(403);
+  }, 60_000);
+
+  it("loads a scene by its name from the page, and names the ones there are", async () => {
+    const seen = await page.evaluate(async () => {
+      const names = await __scenoco.scenes!();
+      await __scenoco.load!('Level2');
+      const active = await __scenoco.eval!('SceneManager.activeScene.name');
+      const refused = await __scenoco.load!('Level9').then(() => '', (e: Error) => e.message);
+      return { names, active, refused };
+    });
+    expect(seen.names).toEqual(expect.arrayContaining(['Level1', 'Level2', 'Level3', 'Run']));
+    expect(seen.active).toBe('Level2');
+    expect(seen.refused).toMatch(/no scene is exported as Level9\. The project's scenes: .*Level2/);
   }, 60_000);
 });

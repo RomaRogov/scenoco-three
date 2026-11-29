@@ -72,6 +72,11 @@ export {
   AXIS_NAMES,
   Asset,
   loadAssets,
+  type ScenocoBridge,
+  type BridgeClock,
+  type TelemetryRow,
+  type TelemetryNode,
+  type BridgeTarget,
   type Game,
   type PlayOptions,
   type InstantiateOptions,
@@ -115,6 +120,6 @@ export {
   type NodeOf,
 } from '@scenoco/kernel';
 
-// For the editor's interface, `@scenoco-three/editor`: what it reaches the running game through.
+// For the editor's interface, `@scenoco/editor`: what it reaches the running game through.
 export type { EditHost, OpenedScene, Transform } from '@scenoco/kernel';
 export type { Reach } from '@scenoco/kernel';

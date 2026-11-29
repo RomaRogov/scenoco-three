@@ -64,8 +64,10 @@ const wall = ref<Group>();
 export const Prefabs = () => (
   <Group>
     <Tower level={2} position={[1, 0, 2]} rotation={[0, Math.PI, 0]} scale={2} name="north tower" />
-    {/* @ts-expect-error a prop the prefab does not take */}
+    {/* Anything else on a prefab's tag overrides what is inside this copy: checked when the copy is built. */}
     <Tower level={2} colour="red" />
+    {/* @ts-expect-error a prop the prefab takes keeps its type */}
+    <Wall width="wide" label="west" />
     {/* @ts-expect-error position belongs to the tag, not the prefab's props */}
     <Placed position={[0, 0, 0]} />
     <Wall position={[-9, 0, 0]} width={0.5} ref={wall} />
@@ -94,3 +96,20 @@ export function instantiatesPrefabsOnly() {
   // @ts-expect-error a plain function is not a prefab
   instantiate(() => <Group />);
 }
+
+/** A scene in a field, as API.md shows it: a setting a tag gives, where a method is not. */
+class Gate extends Behaviour {
+  next: (() => unknown) | null = null;
+  open() {
+    return this.next;
+  }
+}
+const Level2 = () => <Group />;
+
+export const sceneInAField = () => (
+  <Group>
+    <Gate next={Level2} />
+    {/* @ts-expect-error a method is not a setting */}
+    <Gate open={() => null} />
+  </Group>
+);

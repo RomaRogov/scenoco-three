@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as core from '@scenoco-three/core';
 
-const digest = readFileSync(new URL('../../packages/core/API.md', import.meta.url), 'utf8');
+// Every signature is in API.md, one page; testing — simulate and the bridge — in TESTING.md beside it.
+const digest = ['API.md', 'TESTING.md'].map((f) => readFileSync(new URL(`../../packages/core/${f}`, import.meta.url), 'utf8')).join('\n');
 
 /** Exported for packages — physics, audio, particles — not for games. */
 const forPackages = new Set(['System', 'service', 'cameraOf', 'declareMessages', 'runtimeOf', 'behavioursOn', 'wake', 'writtenOf', 'Runtime']);

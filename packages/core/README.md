@@ -87,11 +87,11 @@ Every package depends on core alone; install the ones a game needs.
 | [`@scenoco-three/splines`](https://www.npmjs.com/package/@scenoco-three/splines) | Unity's Splines — tracks, rails and roads: `SplineContainer`, `SplineMesh`, `SplineExtrude`, `SplineInstantiate`, `SplineAnimate`. |
 | [`@scenoco-three/terrain`](https://www.npmjs.com/package/@scenoco-three/terrain) | Unity's `Terrain` and `TerrainData`: ground from a heightmap, layers blended by weight. |
 | [`@scenoco-three/tools`](https://www.npmjs.com/package/@scenoco-three/tools) | `scenoco check` — a scene only declares — and the `scenoco()` Vite plugin. |
-| [`@scenoco-three/editor`](https://www.npmjs.com/package/@scenoco-three/editor) | A visual editor over the running game in development, writing edits back into the `.tsx` files. |
+| [`@scenoco/editor`](https://www.npmjs.com/package/@scenoco/editor) | A visual editor over the running game in development, writing edits back into the `.tsx` files. |
 | [`@scenoco-three/unity`](https://www.npmjs.com/package/@scenoco-three/unity) | `scenoco-unity`: the game's prefabs, scenes, meshes and materials written into a Unity project. |
 | [`@scenoco-three/create`](https://www.npmjs.com/package/@scenoco-three/create) | The starter `npm create @scenoco-three` copies. |
 
-**Every signature is in [API.md](API.md)** — one page, test-enforced to name every export.
+**Every signature is in [API.md](API.md)** — one page, test-enforced to name every export; testing is in [TESTING.md](TESTING.md).
 How the pieces fit — scenes, behaviours, refs, prefabs, assets, physics, the other packages — is the
 rules card a model reads, shipped beside this README: point an agent at
 `node_modules/@scenoco-three/core/AGENTS.md`. A project `npm create @scenoco-three` makes has it as its

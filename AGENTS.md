@@ -31,14 +31,16 @@ The kernel runs alone and imports no renderer; `core` depends on it alone. Every
 on `core` and on nothing else here; neither knows about them. No upward and no sideways imports
 (`rapier`↔`box2d`). Verify with the imports, not memory.
 
-- `@scenoco/kernel` — its own repository, [RomaRogov/scenoco-kernel](https://github.com/RomaRogov/scenoco-kernel),
-  installed here from npm at the exact version core pins. Everything SceNoCo does, shared with every
-  renderer (scenoco-pixi next): behaviours, the frame (`play`, `simulate`), scenes, prefabs and TSX, tweens,
-  `Input`, `Random`, `QualitySettings`, `UIDocument`, the bridge and the editor's model side. It asks
-  the renderer for the rest through one interface, `RendererPort` (`port.ts`), and learns its classes
-  by declaration merging (`interface Renderer`, `kernel/renderer.ts`). `/internal` is what a renderer's
-  package and editor reach it with. Its `README.md` is how to write a renderer package. A change to it
-  is made and released there first, then core's pin is bumped here.
+- `@scenoco/kernel`, `@scenoco/tools`, `@scenoco/editor` — their own repository, a workspace,
+  [RomaRogov/scenoco-kernel](https://github.com/RomaRogov/scenoco-kernel), installed here from npm at the
+  exact version core pins. The kernel is everything SceNoCo does, shared with every renderer (scenoco-pixi
+  too): behaviours, the frame (`play`, `simulate`), scenes, prefabs and TSX, tweens, `Input`, `Random`,
+  `QualitySettings`, `UIDocument`, the bridge and the editor's model side. It asks the renderer for the rest
+  through one interface, `RendererPort` (`port.ts`), and learns its classes by declaration merging
+  (`interface Renderer`, `kernel/renderer.ts`). The tools are the scene check, the editor's byte-preserving
+  read/write of scene files and the Vite plugin a renderer's preset wraps; the editor is its interface, one
+  self-contained module the running game's page loads in development. A change to any of them is made and
+  released there first, then the pins are bumped here.
 - `packages/core` — three.js's renderer package: `port.ts` implements and binds `RendererPort`,
   `renderer.ts` merges three.js's classes, `augment.ts` and `tween/shortcuts.ts` declare Unity's
   methods on them; then what is three.js's own — models, textures, `Animator`, freeing GPU
@@ -46,8 +48,8 @@ on `core` and on nothing else here; neither knows about them. No upward and no s
 - Packages (`rapier`, `box2d`, `particles`, `audio`, `postprocessing`, `splines`, `terrain`) attach through core's package seam: a private
   per-scene `System` reached with `service(node, Type)`, Unity's message names declared with
   `declareMessages`, and Unity's static facades (`Physics.gravity`) for anything a game sets.
-- `packages/tools` — `scenoco check` (the scene rule) and `scene-edit.ts`, the editor's
-  byte-preserving read/write of a scene file.
+- `packages/tools` — `@scenoco/tools` set up for three.js: the `scenoco` command and `scenoco()` with
+  core's JSX runtime and one copy of three.
 - `packages/create` — the starter `npm create @scenoco-three` copies; `template/AGENTS.md` is the
   rules card a model reads in a project, so a change to the API is a change there too.
 - `packages/unity` — `scenoco-unity`: the game written into a Unity project. Core's `snapshot` (dev
@@ -60,11 +62,9 @@ on `core` and on nothing else here; neither knows about them. No upward and no s
 - `unity/com.scenoco.ymfm` — a Unity package, not an npm one: tetorica-fm2612's YM2612 (ymfm) and Sega PSG
   as a native plugin for macOS, iOS, Android and Windows, with tetorica's API in C#. For a game whose port
   plays them, added by hand; the exporter knows nothing of it. `Native~/build.sh` rebuilds it.
-- `packages/editor` — the editor's interface: one self-contained module (React bundled in) the
-  running game's page loads from a button in development. The live half is the kernel's `editor/`
-  (selection, edits, pause, step, reset) over the renderer's viewport — core's `editor/`: the
-  editor's camera, gizmo and picking; the file half is `scenoco()` in `packages/tools/src/vite.ts`,
-  which also serves the module.
+
+The editor's live half is the kernel's `editor/` (selection, edits, pause, step, reset) over the
+renderer's viewport — core's `editor/`: the editor's camera, gizmo and picking.
 
 ## Inside the kernel and core
 
@@ -98,30 +98,6 @@ Words of its own, each defined where it lives:
 - **given**, **own** — the attributes an element was written with, and a prefab root's own element apart from the tag that placed it (`provenance.ts`).
 - **held** — a clock that moves only when stepped (`host.ts`).
 
-## Inside the editor
-
-`packages/editor/src`: the interface only. It reaches the game through the kernel's `EditHost` and the
-files through the dev server, and keeps what it knows in a `Model` the interface reads.
-
-| Where | What |
-| --- | --- |
-| `index.tsx` | `mount`: the panel beside the game, its parts wired; `page.ts` fits the page beside it, `keys.ts` the shortcuts |
-| `model/Model.ts` | `Model`: the editor's state as the interface uses it — selection's view, changes, prefab mode, settings — over the parts below |
-| `model/types.ts` | what the interface draws: `View`, `Tag`, `Attr` and their words |
-| `model/values.ts` | a value as shown, as live and as written, and which values are editable (`kindOf`, `listItem`) |
-| `model/view.ts` | `Reader`: a node as the TSX that made it, and where each attribute is written or why not |
-| `model/history.ts` | `History`: every change — live at once, unsaved until Save, undone and redone |
-| `model/server.ts` | `SceneFiles`: the dev server's answers about scene files — elements, types, links — and its writes |
-| `model/structure.ts` `model/settings.ts` | Duplicate and Delete; what this browser keeps |
-| `ui/` | React: `App` lays out `Toolbar`, `Tree`, `Inspector`; a tag is `Lines`, a value `fields` or, read-only, `Shown` |
-
-Words of its own, each defined in `model/types.ts`:
-- **written** — the file writes the attribute; **unsaved** — changed since the last Save.
-- **live only** — a change the file does not take (spawned, made in code), and why; **locked** — shown,
-  not edited: what a prefab is made of, outside prefab mode.
-- **wide** — every copy of the prefab takes the change; **stage** — the prefab being edited, prefab mode.
-- **prop**, **arg** — a prop of a function's tag (setting it calls the function again), one item of `args`.
-
 ## What good looks like here
 
 - **Unity's names, three.js's objects.** An API reads as "works as in Unity" or it is three.js's
@@ -131,6 +107,10 @@ Words of its own, each defined in `model/types.ts`:
 - **A refusal is a message.** An error names where and the exact text to write instead. Silence is
   the worst outcome: something written that is quietly ignored.
 - **Comments carry the *why*.** The what is in the code. Keep them short and concrete.
+- **Cards are principles, and calls only where a model goes wrong.** A list of names reads as all there
+  is: listing hooks cut a held-out `lateUpdate` from 89% to 1% on a probe. Show a call in use only where
+  a measured probe says the model reaches for something else; make the API take a sane guess before
+  writing a rule against it.
 
 ## Build, check, test
 
@@ -153,7 +133,7 @@ exception is Context7's rules, 255 characters each at most: a short restatement 
 
 Tests live in the root `tests/` in zone folders (`core/`, `packages/`, `tooling/`); one test per
 behaviour. Test files run in parallel: one that writes files keeps them in its own
-`.tmp/<name>-${process.pid}/` and removes only that. `tests/core/api.test.ts` fails when a game-facing export is missing from `API.md`.
+`.tmp/<name>-${process.pid}/` and removes only that. `tests/core/api.test.ts` fails when a game-facing export is missing from `API.md` and `TESTING.md`.
 
 A release is a tag: `git tag vX.Y.Z && git push origin vX.Y.Z` runs `.github/workflows/release.yml`,
 which checks everything again and publishes every package at the version in its `package.json`. All

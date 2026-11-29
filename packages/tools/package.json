@@ -1,7 +1,7 @@
 {
   "name": "@scenoco-three/tools",
-  "version": "1.7.0",
-  "description": "SceNoCo's tools: `scenoco check` (a .tsx scene only declares), the `scenoco()` Vite plugin, and the read/edit layer the editor uses on scene files.",
+  "version": "1.8.0",
+  "description": "SceNoCo's tools set up for three.js: `scenoco check` (a .tsx scene only declares) and the `scenoco()` Vite plugin with the editor \u2014 `@scenoco/tools` with three's JSX runtime.",
   "keywords": [
     "three",
     "threejs",
@@ -55,9 +55,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@scenoco-three/editor": "^1.7.0",
-    "launch-editor": "^2.14.2",
-    "rolldown": "^1.0.3"
+    "@scenoco/tools": "1.8.0"
   },
   "peerDependencies": {
     "typescript": ">=7",

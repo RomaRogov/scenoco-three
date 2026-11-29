@@ -1,7 +1,7 @@
 {
   "name": "@scenoco-three/splines",
-  "version": "1.7.0",
-  "description": "Splines for SceNoCo: Unity-shaped SplineContainer, SplineMesh, SplineExtrude, SplineInstantiate and SplineAnimate on three.js — roads, rails and paths.",
+  "version": "1.8.0",
+  "description": "Splines for SceNoCo: Unity-shaped SplineContainer, SplineMesh, SplineExtrude, SplineInstantiate and SplineAnimate on three.js \u2014 roads, rails and paths.",
   "keywords": [
     "three",
     "threejs",
@@ -51,7 +51,7 @@
     "typecheck": "npm --prefix ../core run build && tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@scenoco-three/core": "^1.7.0"
+    "@scenoco-three/core": "^1.8.0"
   },
   "peerDependencies": {
     "three": ">=0.184.0"

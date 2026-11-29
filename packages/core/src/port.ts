@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import {
   BasicShadowMap,
+  Box3,
   Color,
   Object3D,
   PerspectiveCamera,
@@ -25,6 +26,7 @@ import {
 import { bindRenderer, type RendererPort, type View } from '@scenoco/kernel';
 import { disposeBuilt, ownedBy } from './dispose.js';
 import { threeEditor } from './editor/index.js';
+import { outlineOf } from './editor/outline.js';
 import './renderer.js';
 
 /** What a top-level scene alone draws with in three.js: Unity's RenderSettings. */
@@ -108,6 +110,9 @@ export const threePort: RendererPort = {
   cameraExample: '<PerspectiveCamera position={[0, 2, 6]} />',
   /** Unity's orthographic size: the height it shows is the scene's, the width follows the screen. */
   fitCamera(camera, width, height) {
+    // A size of nothing — a canvas not laid out yet — would make an orthographic camera's sides NaN, and
+    // they are fitted from themselves: one such fit and it never draws again.
+    if (!(width > 0 && height > 0)) return;
     const aspect = width / height;
     if ((camera as OrthographicCamera).isOrthographicCamera) {
       const ortho = camera as OrthographicCamera;
@@ -253,6 +258,14 @@ function development(): Partial<RendererPort> {
       if (own.isMaterial || own.isTexture) own.needsUpdate = true;
       own.updateProjectionMatrix?.();
     },
+    // Where the bridge clicks an object: the middle of its bounds, or where it stands if it draws nothing.
+    centreOf(node) {
+      const box = new Box3().setFromObject(node as Object3D);
+      const at = box.isEmpty() ? (node as Object3D).getWorldPosition(new Vector3()) : box.getCenter(new Vector3());
+      return [at.x, at.y, at.z];
+    },
+    drawOutline: (view, scene, camera, nodes, color) =>
+      void outlineOf(view as WebGLRenderer).draw(view as WebGLRenderer, scene as Scene, camera as Camera, nodes as readonly Object3D[], color),
     bridgeScope: { THREE },
     editor: threeEditor,
   };

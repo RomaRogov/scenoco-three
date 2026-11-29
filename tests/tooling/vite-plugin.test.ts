@@ -3,8 +3,9 @@ import { Readable } from 'node:stream';
 import type { IncomingMessage } from 'node:http';
 import { afterAll, describe, expect, it } from 'vitest';
 import { build, type Rollup } from 'vite';
-import { handle, scenesIn, scenoco } from '@scenoco-three/tools/vite';
-import { Definitions } from '../../packages/tools/src/definitions.js';
+import { handle, scenesIn } from '@scenoco/tools/vite';
+import { Definitions } from '@scenoco/tools';
+import { scenoco } from '@scenoco-three/tools/vite';
 
 // Its own folder, per run: test files run side by side, and each removes only what it made.
 const root = new URL(`./.tmp/plugin-${process.pid}/`, import.meta.url).pathname;
@@ -132,23 +133,6 @@ describe('the fields an element declares', () => {
       await definitions.close();
     }
   }, 20000);
-});
-
-describe('opening a file from the editor', () => {
-  it('runs the project’s command with the place filled in, and refuses anything outside the project', async () => {
-    const { openFile } = await import('../../packages/tools/src/open.js');
-    mkdirSync(`${root}src`, { recursive: true });
-    const scene = `${root}src/Open.tsx`;
-    writeFileSync(scene, 'export const Open = () => null;\n');
-    const out = `${root}opened.txt`;
-    const record = `node -e "require('fs').writeFileSync(process.argv[1], process.argv.slice(2).join(' '))" ${out} {file}:{line}:{col}`;
-    await openFile(root.replace(/\/$/, ''), scene, 4, 7, 'custom', record);
-    expect(readFileSync(out, 'utf8')).toBe(`${scene}:4:7`);
-
-    await expect(openFile(root, '/etc/hosts', 1, 1, 'custom', record)).rejects.toThrow(/not a file of this project/);
-    await expect(openFile(root, scene, 1, 1, 'custom', null)).rejects.toThrow(/set scenoco\(\{ editor/);
-    await expect(openFile(root, scene, 1, 1, 'custom', 'no-such-editor {file}')).rejects.toThrow(/not a command on the dev server's PATH/);
-  });
 });
 
 describe('a game inside a React app', () => {

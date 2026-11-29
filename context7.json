@@ -14,18 +14,14 @@
     "packages/editor/src"
   ],
   "rules": [
-    "SceNoCo is three.js scenes written in TSX, with no React, plus Unity's model of behaviours. Install @scenoco-three/core and three. It is not React Three Fiber: there are no hooks.",
+    "SceNoCo is Unity's model on three.js: scenes and prefabs in TSX, with no React, and scripts as TypeScript classes. Install @scenoco-three/core and three. It is not React Three Fiber: there are no hooks.",
     "Before writing a game, read the rules card: AGENTS.md at the root of a project made with npm create @scenoco-three (packages/create/template/AGENTS.md in this repository).",
-    "Every signature is in node_modules/@scenoco-three/core/API.md and in each package's own API.md. Search those, not the packages' source.",
-    "A scene or prefab .tsx file only declares. Each tag is a three.js class you import, and its attributes are that class's properties, R3F-style. No loops, branches or handlers: scenoco check reports them.",
-    "Logic lives in behaviours: classes extending Behaviour in .ts files, with Unity's hooks in camelCase (awake, start, update, onDestroy). Public fields are settings, set as attributes of the behaviour's tag.",
-    "Objects link through typed refs made in the scene function and passed to fields. In code, behaviours find each other with getComponent and findObjectOfType, as in Unity.",
-    "Anything placed more than once is a prefab, made with prefab() around a function returning one root. Its tag sets position, rotation, scale and name; its children are added to that copy. Only a prefab is instantiated.",
-    "Use Unity's names: instantiate, destroy (deferred to the end of the frame), coroutines yielding WaitForSeconds, Input.getAxis, Time.deltaTime, SceneManager.load. Everything else is plain three.js.",
-    "Motion over time is a tween, modelled on DOTween in camelCase: node.doMove(to, 0.5).setEase(Ease.OutBack). Do not lerp by hand in a coroutine.",
-    "UI is HTML in index.html, written as Unity's UI Toolkit allows, scaled by a UIDocument. Each button has a data-button name and reads like a key: Input.getButtonDown.",
+    "Every signature is in node_modules/@scenoco-three/core/API.md (tests: TESTING.md beside it) and in each package's own API.md. Read those, not the packages' source.",
+    "A .tsx file only declares. A tag is new of its three.js class, an attribute sets that property, R3F-style. No loops, branches or handlers: scenoco check reports them.",
+    "Write what you would write in Unity, in camelCase: a script is a class extending Behaviour, its hooks and lookups, instantiate, destroy, coroutines, Input and SceneManager are Unity's. Everything else is plain three.js.",
+    "A prefab is prefab() around a function returning one root. Its tag is an instance: position, rotation, scale and name are its Transform, and any other attribute overrides that copy, as in Unity.",
+    "UI is HTML in index.html, written as Unity's UI Toolkit allows: read the UI paragraph of the rules card before writing any.",
     "Physics, particles, audio, splines, terrain and post-processing are packages in Unity's shape: npm install @scenoco-three/rapier (or box2d, particles, audio, splines, terrain, postprocessing), then read its API.md.",
-    "three.js is right-handed with y up, and rotations are radians. A camera keeps its height, as in Unity: for a phone held upright, a behaviour on the camera keeps the play area in view.",
-    "Check with npm run check. In development, drive the running game through window.__scenoco (help() lists it): step a held clock, press keys, read behaviours by class."
+    "Check with npm run check. In development window.__scenoco (help() lists it) runs the game on a held clock: a browser test steps it, stepSeconds(1) and until('GameState.over'), not real time. simulate(Main) runs it in Vitest."
   ]
 }

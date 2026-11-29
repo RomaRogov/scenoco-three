@@ -95,7 +95,7 @@ describe('TSX on three.js', () => {
 
   it('places and names a prefab tag’s root as a Unity instance; a plain function is a component, all props', () => {
     const seen: object[] = [];
-    const Tower = prefab((props: { level: number }) => (seen.push(props), <Group name="tower" />));
+    const Tower = prefab((props: { level: number }) => (seen.push({ ...props }), <Group name="tower" />));
     const link = ref<Group>();
     const tower = (<Tower level={2} position={[1, 0, 2]} name="north tower" ref={link} />) as unknown as Group;
     expect(tower.position.toArray()).toEqual([1, 0, 2]);
@@ -203,5 +203,38 @@ describe('development builds', () => {
     expect(sourceOf(copy)).toBe(tagAt);
     expect(givenOf(copy)).toEqual({ position: [2, 0, 0] });
     expect(ownOf(copy)).toEqual({ source: inside, given: { name: 'coin', visible: false } });
+  });
+
+  it('overrides what is inside one copy from its prefab tag, as a Unity instance does', async () => {
+    class Coin extends Behaviour { value = 1; spinSpeed = 2; }
+    class Patrol extends Behaviour { speed = 1; }
+    const CoinPickup = prefab(() => (
+      <Mesh>
+        <BoxGeometry />
+        <MeshStandardMaterial color="#facc15" />
+        <Coin value={1} />
+      </Mesh>
+    ));
+    const one = (<CoinPickup position={[1, 0, 0]} value={10} color="#ff0000" castShadow />) as unknown as Mesh;
+    const other = (<CoinPickup />) as unknown as Mesh;
+    // This copy's script field, material and root; the other copy keeps the prefab's.
+    expect([one.getComponent(Coin)!.value, other.getComponent(Coin)!.value]).toEqual([10, 1]);
+    expect([(one.material as MeshStandardMaterial).color.getHexString(), (other.material as MeshStandardMaterial).color.getHexString()]).toEqual(['ff0000', 'facc15']);
+    expect([one.castShadow, other.castShadow]).toEqual([true, false]);
+    // R3F's dashed path reaches in from the root.
+    expect(((<CoinPickup material-opacity={0.5} />) as unknown as Mesh & { material: MeshStandardMaterial }).material.opacity).toBe(0.5);
+
+    // A prop the prefab takes is its prop, not an override.
+    const Enemy = prefab(({ speed = 2 }) => <Group><Patrol speed={speed} /></Group>);
+    expect(((<Enemy speed={4} />) as unknown as Group).getComponent(Patrol)!.speed).toBe(4);
+
+    // A name nothing has, or two things have, is refused with what to write.
+    expect(() => <CoinPickup valeu={3} />).toThrow(/takes no prop "valeu", and nothing in it has one — did you mean value\? \(at .*jsx\.test\.tsx:\d+:\d+\)$/);
+    // In development the anonymous prefab is named by where its tag was written.
+    const { jsxDEV } = await import('../../packages/core/src/jsx.js');
+    expect(() => jsxDEV(CoinPickup, { valeu: 3 }, undefined, false, { fileName: 'Level1.tsx', lineNumber: 20, columnNumber: 5 })).toThrow(/did you mean value\? \(at Level1\.tsx:20:5\)$/);
+    class Tint extends Behaviour { color = '#ffffff'; }
+    const Lamp = prefab(() => <Mesh><MeshStandardMaterial /><Tint /></Mesh>);
+    expect(() => <Lamp color="#00ff00" />).toThrow(/MeshStandardMaterial and Tint in .* both have "color" — say which/);
   });
 });

@@ -372,3 +372,16 @@ describe('destroying a node', () => {
     expect([node.isDestroyed, child.isDestroyed, scene.isDestroyed]).toEqual([true, true, false]);
   });
 });
+
+describe('the hook check', () => {
+  it('refuses a Unity-cased hook, and names one written without its on', () => {
+    class Mover extends Behaviour { Update() {} }
+    expect(() => new Object3D().addComponent(Mover)).toThrow(/Mover\.Update\(\) would never be called: hooks are camelCase here — update\(\)/);
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    class Pickup extends Behaviour { destroy() {} }
+    new Object3D().addComponent(Pickup);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/Pickup\.destroy\(\) is not a hook: .* the hook is onDestroy\(\), and destroy\(this\.node\) destroys/));
+    warn.mockRestore();
+  });
+});

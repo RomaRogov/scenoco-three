@@ -3,12 +3,16 @@ import { setView, type Game, type EditorViewport, type ViewportEvents } from '@s
 import { EditorGrid } from './grid.js';
 import { Flythrough } from './flythrough.js';
 import { fingerPads } from './gizmo.js';
+import { outlineOf } from './outline.js';
 
 /**
  * three.js's view of a game under the editor: paused, it looks through its own camera — orbit, and
- * Unity's flythrough on the right button — with a gizmo, an outline round the selection and a ground
- * grid. What the user does here goes to the kernel's editor as `events`.
+ * Unity's flythrough on the right button — with a gizmo, Unity's orange outline round the selection (a box
+ * round one that draws nothing: a light, an empty group) and a ground grid. What the user does here goes to the kernel's editor as `events`.
  */
+/** Unity's selection orange. */
+const SELECTED = '#ff9d1c';
+
 export async function openViewport(game: Game, events: ViewportEvents): Promise<EditorViewport> {
   const [{ OrbitControls }, { TransformControls }] = await Promise.all([
     import('three/addons/controls/OrbitControls.js'),
@@ -31,9 +35,9 @@ export async function openViewport(game: Game, events: ViewportEvents): Promise<
   const grid = new EditorGrid();
   overlay.add(grid);
   const box = new Box3();
-  const outline = new Box3Helper(box, 0x38bdf8);
-  outline.visible = false;
-  overlay.add(outline);
+  const bounds = new Box3Helper(box, 0x38bdf8);
+  bounds.visible = false;
+  overlay.add(bounds);
   const size = new Vector2();
   let selected: Object3D | null = null;
   /** What isolation hid, and whether it was visible before. */
@@ -118,7 +122,6 @@ export async function openViewport(game: Game, events: ViewportEvents): Promise<
       selected = node as Object3D | null;
       if (selected && gizmo.enabled) gizmo.attach(selected);
       else gizmo.detach();
-      outline.visible = selected !== null;
     },
     setMode: (mode) => gizmo.setMode(mode),
     frame(node) {
@@ -158,7 +161,10 @@ export async function openViewport(game: Game, events: ViewportEvents): Promise<
         if (!fly.flying) orbit.update();
         grid.follow(camera);
       }
-      if (selected) box.setFromObject(selected);
+      // The selection outlined as Unity outlines it; what has no mesh to outline gets its box.
+      const outlined = selected !== null && outlineOf(renderer).draw(renderer, scene, drawn as Camera, [selected], SELECTED);
+      bounds.visible = selected !== null && !outlined;
+      if (bounds.visible) box.setFromObject(selected!);
       const auto = renderer.autoClear;
       renderer.autoClear = false;
       renderer.render(overlay, drawn);

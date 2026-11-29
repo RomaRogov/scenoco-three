@@ -192,6 +192,24 @@ describe('unity export', () => {
     expect(warnings).toEqual(['Assets/Scenes/Board.unity: no camera in the scene.']);
   });
 
+  it("writes an instance override on a prefab's tag as Unity's override of that copy", () => {
+    const Marker = prefab(() => (
+      <Group>
+        <Grid size={1} />
+      </Group>
+    ));
+    const Field = () => (
+      <Scene>
+        <Marker position={[1, 0, 0]} size={4} />
+        <Marker position={[3, 0, 0]} />
+      </Scene>
+    );
+    const { data } = convert(snapshot({ '/src/field.tsx': { Marker, Field }, '/src/Grid.ts': { Grid } }));
+    const field = twins(data, { declares: () => true }).files.get('Assets/Scenes/Field.uscene')!;
+    expect(field).toContain('<PrefabInstance prefab="Assets/Prefabs/Marker.prefab" name="Marker">\n    <Transform localPosition="1 0 0" />\n    <GridBehaviour size="4" />\n  </PrefabInstance>');
+    expect(field).toContain('<PrefabInstance prefab="Assets/Prefabs/Marker.prefab" name="Marker (1)">\n    <Transform localPosition="3 0 0" />\n  </PrefabInstance>');
+  });
+
   it("places a model as Unity's model prefab: the .glb itself, half a turn about its up for glTFast's mirror; with settings, its variant", async () => {
     const Goblin = prefab(sharedModel('/models/goblin.glb'));
     await loadAssets(Goblin);

@@ -64,17 +64,23 @@ try {
     packed.set(manifest.name, join(tarballs, info.filename));
     console.log(`  ${manifest.name}@${manifest.version}  ${info.files.length} files`);
   }
-  // Before the kernel version core pins is published, its tarball stands in for the registry:
-  // SCENOCO_KERNEL_TARBALL=…/scenoco-kernel-1.7.0.tgz npm run smoke:pack
-  const kernelTarball = process.env.SCENOCO_KERNEL_TARBALL ? resolve(process.env.SCENOCO_KERNEL_TARBALL) : null;
-  if (kernelTarball) {
-    packed.set('@scenoco/kernel', kernelTarball);
-    console.log(`  @scenoco/kernel from ${kernelTarball}, not the registry`);
+  // Before the shared packages at the version core pins are published, the kernel repository's own
+  // stand in for the registry — @scenoco/kernel, tools and editor, packed from it:
+  // SCENOCO_SHARED=../scenoco-kernel npm run smoke:pack
+  if (process.env.SCENOCO_SHARED) {
+    const shared = resolve(process.env.SCENOCO_SHARED, 'packages');
+    for (const dir of readdirSync(shared)) {
+      if (!existsSync(join(shared, dir, 'package.json'))) continue;
+      // Built already (`npm run build` there): a prepack's build output would land in the JSON.
+      const [info] = JSON.parse(run(npm, ['pack', '--json', '--ignore-scripts', '--pack-destination', tarballs], join(shared, dir)));
+      packed.set(info.name, join(tarballs, info.filename));
+      console.log(`  ${info.name}@${info.version}  from ${shared}, not the registry`);
+    }
   }
   const tarball = (name) => packed.get(name) ?? fail(`${name} was not packed`);
   /**
    * Every `@scenoco-three` dependency points at its tarball, and so — through `overrides` — does
-   * every one a package has of its own (tools needs editor), or npm fetches that one from the
+   * every one a package has of its own (tools needs @scenoco/tools), or npm fetches that one from the
    * registry: the version being released, which is not there yet.
    */
   const onTarballs = (manifest) => {
@@ -164,9 +170,11 @@ try {
   if (!copies.has('@scenoco/kernel')) fail('@scenoco/kernel is not installed: core depends on it');
   for (const [name, found] of copies) {
     if (found.length > 1) fail(`${name} is installed ${found.length} times: ${found.map((f) => f.path).join(', ')}`);
-    // The kernel is published from its own repository: from the registry, at the version core pins.
+    // The shared packages are published from their own repository: from the registry, at the version
+    // core pins — or from its tarballs, given SCENOCO_SHARED.
     const fromTarball = found[0].resolved.startsWith('file:');
-    if (name === '@scenoco/kernel' ? fromTarball !== !!kernelTarball : !fromTarball) fail(`${name} came from ${found[0].resolved}`);
+    const shared = name.startsWith('@scenoco/');
+    if (shared ? fromTarball !== !!process.env.SCENOCO_SHARED : !fromTarball) fail(`${name} came from ${found[0].resolved}`);
     if (name === '@scenoco/kernel' && found[0].version !== kernelVersion) fail(`@scenoco/kernel ${found[0].version} installed; core depends on ${kernelVersion}`);
     console.log(`  ${name}  once, ${found[0].resolved.replace(/^.*\//, '')}`);
   }

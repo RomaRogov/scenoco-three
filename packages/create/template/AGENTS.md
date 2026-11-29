@@ -1,200 +1,105 @@
 # Project
 
-- `src/scenes/` holds scenes and prefabs (`.tsx`), `src/` everything else; `src/main.ts` starts it.
-- `npm run check` runs `tsc --noEmit` and `scenoco check src`; `npm run dev` serves the game —
-  restarted after installing a package.
+- `src/scenes/` holds scenes and prefabs (`.tsx`), `src/` the scripts; `src/main.ts` starts it.
+- `npm run check` checks the types and the scenes, and says each problem with its fix; `npm run dev` serves the game.
 
 # How SceNoCo works
 
-A game on SceNoCo: three.js scenes written in TSX — there is no React — and Unity's model of
-behaviours, named `Behaviour`. Everything not described here is plain three.js, TypeScript, DOM and
-CSS: write what you know. Every SceNoCo signature is in `node_modules/@scenoco-three/core/API.md` —
-search it when one is unclear, instead of the package's source. Three's classes import from `three`, SceNoCo's (`Behaviour`,
-`play`, `prefab`, `ref`, `Input`, `Time`, …) from `@scenoco-three/core`.
+Unity's model on three.js, written as TSX scenes — there is no React — and TypeScript scripts. Three's
+classes import from `three`, SceNoCo's from `@scenoco-three/core`; everything else is plain three.js,
+TypeScript and the DOM. Every signature is in `node_modules/@scenoco-three/core/API.md`, on one page; tests
+have their own, `TESTING.md` beside it.
 
-The card is in two parts: what every game uses, read now, and what some games use, each paragraph
-for when the game first needs it.
+| Unity | Here |
+| --- | --- |
+| Scene | `.tsx` function returning `<Scene>` |
+| Prefab | `prefab(() => <Mesh>…</Mesh>)`, one root |
+| Prefab instance | the prefab's tag, its Transform and overrides on it: `<Coin position={[2, 0, 0]} value={5} />` |
+| GameObject, built-in component | three.js tag: `<Mesh>`, `<BoxGeometry args={[1, 1, 1]} />` |
+| MonoBehaviour | `class X extends Behaviour<Mesh>` in a `.ts` file |
+| Add Component | the class's tag inside a node |
+| Inspector | attributes: a property, a script's public field, a prefab's prop |
 
-## Every game
+A tag is `new` of its class (`args` are the constructor's), an attribute sets that property, R3F's way:
+`position={[0, 1, 0]}`, `color="#ff8800"`; a dashed name reaches inside, `shadow-mapSize={[2048, 2048]}`.
+Geometry and material attach to their parent by themselves; any other value that is not a node says where,
+`attach="fog"`. A behaviour's tag makes it a component of its parent, its attributes its public fields. A prefab's tag places a
+copy: its `position`, `rotation`, `scale` and `name` are the root's, its children are added to that copy, and
+any other attribute is a prop of the prefab or overrides the copy's field of that name. `.tsx` files only
+declare — no loops, branches or calls; `npm run check` says what to write instead.
 
-**Scenes.** A `.tsx` file is a scene or a prefab, and it only declares — no hooks, loops, branches
-or handlers; `scenoco check` points at them. An object made from data with `new` — a font, a curve — is
-a constant above the scene function: `const font = new Font(json)`. A tag is a three.js class you import:
-`<BoxGeometry args={[1, 2, 3]} />` is `new BoxGeometry(1, 2, 3)`, and attributes are its
-properties, R3F-style — `position={[0, 1, 0]}`, `color="#ff8800"`, `scale={2}`,
-`shadow-mapSize={[1024, 1024]}` — or whatever its constructor's options object takes for that name
-(`<MeshStandardMaterial>` checks against `MeshStandardMaterialParameters`). A child node is added to its parent; a geometry or material fills
-`geometry` / `material`; anything else names the property it fills:
-`<Fog attach="fog" args={['#000000', 5, 30]} />`, `<Color attach="background" args={['#000000']} />`.
-A node with `attach` is both added and assigned: `<Object3D attach="target" position={[0, -1, 0]} />`
-inside a `DirectionalLight` is where it shines, and moves with it.
+Scripts are Unity's, in camelCase: `this.startCoroutine(this.blink())` runs a `*blink()`
+that yields `new WaitForSeconds(0.5)`; `instantiate(Spark, { position: this.node.position.clone() })` places a
+prefab; `SceneManager.load(Level2)` changes level. Their hooks — `awake`, `onEnable`, `start`, `fixedUpdate`,
+`update(dt)`, `lateUpdate`, `onDisable`, `onDestroy` — and lookups, `destroy` and `Input` are Unity's too;
+`this.node` is the object a script is on.
 
-**Behaviours.** What lives in the scene and changes over time — moves, reacts, animates — is
-Unity's MonoBehaviour: `class X extends Behaviour<Mesh>` in a `.ts` file, with the same hooks in
-camelCase (awake, onEnable, start, fixedUpdate, update(dt), lateUpdate, onDisable, onDestroy;
-onValidate after the editor changed a field or moved a node it holds, to redo what start built).
-`this.node` is the three.js object it is on — `Behaviour<Mesh<BufferGeometry, MeshStandardMaterial>>`
-types its material too, with no cast. Public fields are its settings, set as attributes when
-it is attached as a TSX child of its node: `<Mesh><Spinner speed={2} /></Mesh>`.
-
-**Links.** A typed ref made in the scene function links two objects: `const paddle = ref<Group>()`,
-`<Group ref={paddle}>`, `<Follow target={paddle} />` — the field holds the object itself,
-`target: Group | null = null`. A behaviour's tag takes `ref` too, linking that component:
-`<Rigidbody2D ref={wheel} />`, `<WheelJoint2D connectedBody={wheel} />`; a prefab's tag, its root. In code, behaviours find
-each other as in Unity — `getComponent(T)`, `getComponentInChildren(T)`, `findObjectOfType(T)`,
-`findObjectsOfType(T)` — and can talk through `Event<T>` fields and `this.listen(event, fn)`. Unity's
-tags are empty behaviours — `class Enemy extends Behaviour {}`, `<Enemy />` on the node:
-`other.getComponent(Enemy)` is `CompareTag`, `findObjectsOfType(Enemy)` is `FindGameObjectsWithTag`.
-
-**Prefabs.** A prefab is made with `prefab()` around a function returning TSX with one root:
-`export const Coin = prefab(() => <Mesh>…</Mesh>)`. Its tag places and names that root as a Unity
-instance's Transform does — `<Coin position={[2, 0, 0]} name="bonus" />` — so a prefab never declares
-`position`, `rotation`, `scale` or `name` itself. Only a prefab is instantiated —
-`instantiate(Coin, { position })` builds a fresh one each call — or taken by a field, as Unity's
-inspector does: `shot: Prefab | null = null`, `<Gun shot={Bullet} />`. A prefab tag's children are that
-copy's own, as objects and components added to a Unity prefab instance: `<Enemy position={[3, 0, 0]}>
-<Chase target={player} /></Enemy>` links one copy to the scene's player. A function not wrapped is a
-plain TSX component, reused markup whose tag is its props: `<Arena ballSpeed={16} />`. Anything
-placed more than once — a wall, a tree, a crate, static or not — is a prefab, with what differs as
-its props: `export const Wall = prefab(({ width = 1 }) => …)`, `<Wall position={[-9, 0, 0]} width={0.5} />`.
-The editor edits a prefab once for every copy and each copy's props on its tag; inside a plain
-component placed twice it edits nothing, since one edit there would change every use. A scene is a
-plain function returning `<Scene>`: `SceneManager.load(Level2)`, from a frame, takes effect at its end, as in Unity; `dontDestroyOnLoad(this)`
-keeps a node across loads. A scene's `background`, `environment`, `fog` and their `…Intensity`,
-`…Rotation` and `backgroundBlurriness` are Unity's RenderSettings: set on its `<Scene>` — as attributes,
-or by a behaviour on it at any time — they draw. A load replaces them, unset ones too: a setting across
-levels is set from a kept behaviour on `SceneManager.sceneLoaded`.
-
-**Starting.** `main.ts` runs `const game = play(Main);`. The scene's first visible camera draws it, so
-a scene puts its camera in, as in Unity — one without draws nothing; `visible = false` on it hands
-over to the next, as Unity's `camera.enabled` does. A camera keeps its height, as in Unity, and its
-width follows the screen: on a narrow one — a phone held upright — the sides are cut. A behaviour on
-the camera keeps the play area in view by its `aspect` or `Screen`, as the starter's `Follow` backs off
-to keep `width` across. `play(Main, { autoCamera: false })` leaves cameras to you: set `game.camera`
-and size it. `game.renderer` is three's WebGLRenderer, configured as three.js documents it —
-`game.renderer.shadowMap.enabled = true`. Then `QualitySettings.setQualityLevel(0)` on a phone: Unity's
-levels — Low, Medium, High by default — scale shadows, resolution and post-processing from that setup.
-Inside a React app the game is one element of the page:
-`play(Main, { container })` in an effect, `game.dispose()` in its cleanup, and
-`scenoco({ include: 'src/game/**' })` beside `react({ exclude: /src\/game\// })` in `vite.config.ts`
-keeps the app's own TSX React's.
-
-**Lights are fixed.** three.js compiles the number of lights into every lit material, so a light
-that comes or goes while the game runs — a pickup's glow destroyed with it, one switched with
-`visible` — recompiles them all: a hitch of a few hundred milliseconds. Keep the scene's lights
-for its whole life: dim one with `intensity = 0`, or move a few pooled lights to where they are
-needed; an emissive material glows with no light at all.
-
-**Space.** three.js is right-handed — x right, y up, z towards the viewer — where Unity is
-left-handed, z away; a camera looks down its own -z. Rotations are radians —
-`rotation={[-Math.PI / 2, 0, 0]}` lays a plane flat — where Unity's inspector shows degrees; 2D
-physics angles are degrees, as Unity's are.
-
-**Checking it.** `scenoco check src` checks that every `.tsx` file only declares; `tsc` checks the
-rest. In development the running game is driven from the page through `window.__scenoco` (`help()`
-lists it): it holds and steps the clock (`play()` lets it run again), presses keys, clicks and reads
-behaviours by class, so a reading lands on an exact frame. A tool that can only open an address puts
-the same calls in it: `?drive=…`. Each browser call costs a turn, so make each one do a whole stretch:
-a script run against the page — not inside it — can reload it, play a level through `__scenoco` and
-take the screenshot it ends on, all in one call. A reading says whether it works; a screenshot, how it
-looks. A value is tuned there, not in the file: `set('Marble.speed', 9)` changes the field in the
-running game and in every `reload()`, which plays the level again from its start the same way on a
-held clock — so one call tries several values side by side, and the file is edited once, with the one
-that works. `simulate(Main)` runs the same game with no canvas, stepped by code, when a test is wanted.
-
-A behaviour that throws is logged once and the game goes on, as in Unity. Log each change of the
-game's state with `console.info`, so the console alone shows the rules working.
+Their order is Unity's. A scene is built whole first — every object made, every attribute set — then each
+behaviour's `awake` and `onEnable` run; another's `awake` may not have run yet, so read what it sets up in
+`start`. `instantiate` wakes a copy at once and starts it next frame: set its fields in between. `destroy`
+takes effect at the end of the frame. Every `update` runs before any `lateUpdate`, between scripts in no
+promised order: what shows what the updates changed — a HUD, a following camera — reads it in `lateUpdate`.
 
 ## When the game needs it
 
-**Made in code.** A mesh or texture a behaviour generates is built in `awake`, built again in
-`onValidate`, and the old one disposed then and in `onDestroy`: `this.node.geometry.dispose();
-this.node.geometry = this.build()`. Pixels of an sRGB `DataTexture` are written with
-`color.getRGB(rgb, SRGBColorSpace)`, clamped to 0..1, then times 255.
+**Links.** A ref made in the scene function links two objects: `const player = ref<Mesh>()`,
+`<Mesh ref={player}>`, `<Follow target={player} />`; the field holds the object, `target: Mesh | null = null`.
+A prefab or a scene is a setting too: `projectile: Prefab | null = null`, `next: (() => unknown) | null = null`.
 
-**Levels are the user's to edit.** What a designer arranges — a level, a puzzle, a wave, where the
-pickups are — is one element per object in a scene, `<Brick position={[2.55, -1, 0]} hits={2} />`,
-never a string map, an array or a loop: the editor moves them and edits their props, and the file
-says what it did. A prefab's props show in the editor at their defaults. Give such objects help for
-placing them by hand, as behaviours: snap to a grid in `onValidate` — with a `snap = true` field to
-turn it off — clamp a value, keep to a path.
+**Levels are the user's to edit.** What a designer arranges is one element per object in a scene —
+`<Brick position={[2.5, -1, 0]} hits={2} />` — never an array or a loop, so the editor can move it.
 
-**Assets.** A glTF model is declared, `const hero = sharedModel('/hero.glb')` — above the scene in the
-file that places it, or in a module of its own — and `play` loads every declared model and sound before
-the first scene; `await loadAssets(hero)` is for a loading screen, or a test under `simulate`. A level
-only `import()`ed waits until asked for: `await SceneManager.loadAsync(() => import('./Level3').then((m) => m.Level3))`
-loads its module and what it declares, then the scene, as Unity's `LoadSceneAsync`. A model is
-a prefab, as in Unity: `export const Hero = prefab(hero)`, placed as `<Hero scale={0.5} />` or by `instantiate(Hero)`. Its meshes cast and take
-shadows; `sharedModel(url, { castShadow: false })` says otherwise for every copy. Its clips play
-through an `Animator` (`addComponent(Animator)`, `animator.crossFade('Run', 0.1)`). A texture is
-`sharedTexture(url)`: one per URL, shared by every material that uses it.
+**Starting.** `play(Main)` in `main.ts`; the scene's first visible camera draws it, so a scene holds its
+camera. On every resize that camera is fitted to the canvas: a perspective one's aspect is set; an
+orthographic one keeps its top and bottom and spreads left and right to the canvas's shape. `game.renderer`
+is three's, configured as three.js documents it.
 
-**Time.** `destroy(node)` is deferred to the end of the frame, as in Unity. Coroutines are Unity's:
-`this.startCoroutine(this.spawnWaves())` runs a generator method that yields
-`new WaitForSeconds(2)`, `new WaitUntil(() => …)` or `null` (a frame). `Time.timeScale = 0` pauses:
-`update` keeps running with `dt` 0, while fixedUpdate, physics and `WaitForSeconds` stop — timing
-done with setTimeout or Date.now does not pause with it.
+**Loading.** `SceneManager.load(Level2)` lets the frame finish, builds the new scene, then destroys the old
+one — all but what `dontDestroyOnLoad` kept, and what `instantiate` placed in it — and the new scene's
+background, environment and fog are what draws. Its `start` runs the next frame.
 
-**Motion is a tween.** The calls are modelled on DOTween's, in camelCase (SceNoCo is not affiliated with it):
-`node.doMove(to, 0.5).setEase(Ease.OutBack)`, `material.doFade(0, 0.3).setDelay(0.1)`,
-`Tween.sequence().append(a).join(b).appendCallback(fn)`, `yield tween.waitForCompletion()`. A value going
-from A to B over time is a tween; a class on a timer is `Tween.delayedCall(0.12, () => el.classList.remove('bump'))`;
-a coroutine is for flow that waits on the game: waves, a countdown, "until the ball lands". Never lerp by
-hand in a coroutine. A tween on a node ends with the node; give any other `.setLink(this)`. It runs on the
-game's clock; `.setUpdate(true)` is for what moves during a pause. `doMove` goes to a world position;
-`doLocalMove` to three's `position`, in the parent's space. `doRotate(new Vector3(0, 90, 0), 0.5)` is in
-degrees, as DOTween's is; an `Euler` is in radians, as three's always is. There is no `doPath`: a `SplineAnimate`
-from `@scenoco-three/splines` follows a curve. `playBackwards` and texture tweens are not there either:
-`tween.setLoops(2, LoopType.Yoyo)`, and `Tween.to(() => map.offset, (v) => map.offset.copy(v), to, 1)`.
+**Where three.js differs from Unity.** Right-handed: x right, y up, z towards the viewer. Rotations are
+radians. `transform.position` is `this.node.getWorldPosition(v)`; a destroyed object is `node.isDestroyed`.
+The number of lights is compiled into materials: keep a scene's lights for its life, dim one with
+`intensity = 0`.
 
-**UI is UI Toolkit's, written in HTML.** `index.html` is the UXML and its `<style>` the USS, so a
-game ports to Unity file by file:
-- One root holds it, `<div id="ui">`, and a `<UIDocument referenceResolution={[1280, 720]} />` in the
-  scene scales it to the screen as Unity's Scale With Screen Size does: a CSS `px` is a reference pixel.
-  The root lets the pointer through; a control says `pointer-events: auto`. `html`, `body`, `canvas`
-  and a `button { appearance: none; font: inherit; color: inherit }` reset are the page, not the UI.
-- Its elements are `div` (a `VisualElement`, a `Label` when it holds text) and `button` (a `Button`);
-  an image is a `div`'s `background-image`. Code finds an element by its `id` once, in `awake`
-  (Unity's `Q`), writes text with `textContent` (`Label.text`) and state with classes —
-  `classList.add`, `remove`, `toggle(name, on)` (`AddToClassList`, `RemoveFromClassList`,
-  `EnableInClassList`). Hidden is a class, `#ui .hidden { display: none }` — the root's id, so it outranks an element's own `display`; what the screen is — touch, a
-  gamepad — is a class code puts on the root. A repeated item is a `<template>`, cloned. No
-  `innerHTML`, no `data-` attribute but `data-button`, no inline style but one USS has, in `px` or `%`.
-- CSS is USS's: selectors by tag, `#id`, `.class`, descendant and child, `:hover` `:active` `:focus`
-  `:disabled` `:checked`; flexbox — the page's reset makes every `div` a column, as USS does, and a
-  border appear once it has a width; `position` relative or absolute with `left` `top` `right` `bottom`;
-  lengths in `px` and `%`. Not there: `em`, `rem`, `vw`, `vh`, `calc`, `clamp`, `inset`, `gap` (use
-  margins), grid, `z-index` (later in the page is on top), `line-height`, `::before`/`::after`,
-  attribute selectors, `@media`, `@keyframes`, `!important`, gradients, `box-shadow`. Motion is a class
-  toggled on an element whose CSS has a `transition`; wait for it with `transitionend`
-  (`TransitionEndEvent`). A gradient or a shadow is an image (`node`-written PNGs are fine):
-  `background-image`, or nine-sliced with `border-image: url(x.png) 36 fill / 36px / 24px` — USS's
-  `-unity-slice-*` at 36, on an element 24 px larger each way. Write CSS's `text-align`: the
-  Unity export writes it as `-unity-text-align`; `font-weight: bold`, `font-style: italic`, `text-shadow`, `letter-spacing`,
-  `opacity`, `border-radius`, `translate`, `rotate` and `scale` are USS's own. A font is an
-  `@font-face` file, or `system-ui`: the platform's, as Unity's default font is.
+**Input.** Keys by Unity's `KeyCode` or as written — `Input.getKey(KeyCode.Space)`, `Input.getKey('Space')`;
+axes and buttons as Unity's Input Manager has them — `getAxis('Horizontal')`, `getButtonDown('Jump')`. A
+gamepad feeds them: the left stick the axes, A Fire1 and Submit, B Fire2 and Cancel. A page's `<button data-button="Pause">` reads as
+`getButtonDown('Pause')`: give every control one, since a phone has no keys.
 
-**Input.** A `<button data-button="Pause">` reads like a key: `Input.getButtonDown('Pause')`. Give every control
-one, labelled — `<button data-button="Jump">Jump</button>` — beside its key: a phone has no keys, and
-a browser tool that cannot click the canvas or press keys can still press a button. Keys, axes and the
-pointer are Unity's: `Input.getKeyDown(KeyCode.Space)`, `Input.getAxis('Horizontal')`,
-`Input.getMouseButtonDown(MouseButton.Left)`, `Input.pointer`. A gamepad is too: its left stick and
-d-pad move the same axes, its buttons are `KeyCode.JoystickButton0…` and Unity's named buttons (A is
-`Fire1`/`Submit`), and `Input.getJoystickNames()` says whether one is there. A stick drawn on the page
-drives an axis with `Input.setAxis('Horizontal', x)`, and `null` when let go.
+**Time and motion.** `Time.timeScale = 0` pauses the game's clock: `dt`, coroutines and physics. A value going
+from A to B is a tween, shaped as DOTween's: `this.node.doMove(to, 0.5)`. Tweens start by themselves on the
+game's clock, chain — `.setEase(Ease.OutBack).onComplete(…)`, `Tween.sequence()` — and end with their node;
+a coroutine waits for one with `yield tween.waitForCompletion()`. `Random` is one seeded generator:
+`Random.initState(level)` repeats a layout.
 
-**Packages.** More of Unity is there as packages, each in Unity's shape, for when a game needs one:
-`rapier` (3D physics: `Rigidbody`, colliders, `onCollisionEnter`, `Physics.raycast`, joints), `box2d`
-(the same in 2D), `particles` (`ParticleSystem`), `audio` (`AudioSource`), `splines`
-(`SplineContainer`: tracks, rails, roads), `terrain` (`Terrain`) and `postprocessing` (`Volume`).
-Install one with `npm install @scenoco-three/<name>`, and read its
-`node_modules/@scenoco-three/<name>/API.md` when you use it.
+**UI** is Unity's UI Toolkit written in HTML: `index.html` is the UXML, its `<style>` the USS. One root,
+`<div id="ui">`, is scaled by `<UIDocument referenceResolution={[1280, 720]} />` in the scene, as Scale With
+Screen Size does: a CSS `px` is a reference pixel. Elements are `div` and `button`; an image is a
+`background-image`; a repeated item is a `<template>`, cloned — no `innerHTML`. A script finds an element by
+`id` once, in `awake`, writes `textContent`, and shows state with classes; hidden is
+`#ui .hidden { display: none }`. The root lets the pointer through; a control says `pointer-events: auto`.
+The UI outlives a scene: what a scene's script shows, it hides again in `onDestroy`. CSS is USS's: flexbox,
+every `div` a column; `position` with `left` and `top`; `px` and `%`; `:hover`, `:active`. Not there: `em`,
+`vw`, `calc`, `gap`, grid, `z-index`, `@media`, `@keyframes`, gradients, `box-shadow`. Motion is a class whose
+CSS has a `transition`.
 
-From Unity: gameObject/transform → `this.node` · transform.localPosition → `this.node.position`
-(three's position is in the parent's space) · transform.position → `this.node.getWorldPosition(v)` ·
-Time.deltaTime → `update(dt)` or `Time.deltaTime` · Screen.width → `Screen.width` (not `innerWidth`) ·
-GetComponent<T>() → `getComponent(T)` · FindObjectOfType<T>() → `findObjectOfType(T)` ·
-Instantiate → `instantiate` · Destroy → `destroy` · a destroyed `obj == null` → `node.isDestroyed` · gameObject.scene → `this.node.scene` · Camera.main → `this.camera` ·
-StartCoroutine → `this.startCoroutine` · `yield return new WaitForSeconds(1)` → `yield new WaitForSeconds(1)` ·
-transform.DOMove → `this.node.doMove` · material.DOFade → `material.doFade` · DOTween.Sequence() → `Tween.sequence()` ·
-DOTween.To → `Tween.to` · DOVirtual.DelayedCall → `Tween.delayedCall` · DOVirtual.Float → `Tween.float`
+**Assets.** `const hero = sharedModel('/hero.glb')` above the scene; `export const Hero = prefab(hero)`.
+`sharedTexture(url)` for a texture. What a node's own elements built is freed when it is destroyed; what a
+scene only names in a prop is not. A model's clips play through an `Animator` on its root, with no
+controller: the states are the clips' names, and each loops.
+
+**Packages** in Unity's shape: `rapier` (3D physics), `box2d` (2D physics), `particles`, `audio`,
+`splines`, `terrain`, `postprocessing`. `npm install @scenoco-three/<name>`, then read its `API.md`.
+
+**Checking it.** In development, `window.__scenoco` drives the running game from the page — `help()`
+lists it — on a clock it holds, so a browser test steps frames rather than waiting on real time:
+`page.evaluate(() => __scenoco.ready())`, then `press('Space')`, `stepSeconds(1)`,
+`until('GameState.lives < 3')`, `eval('GameState.score')`, `click('Goblin')` where one is drawn, and
+`highlight('Goblin')` to outline them in a screenshot. Every call names objects alike — `'#gate'`, `'Goblin'`
+or the class, or the object itself — and its `until` answers `{ met, frames }`. Under Playwright the
+development bar is hidden, so the canvas fills the window. `simulate(Main)` runs the game with no canvas,
+started, for a Vitest test: `until` answers true or false; one runs at a time; its UI is there only with
+`simulate(Main, { page })`, `import page from '../index.html?raw'`. Both are in
+`node_modules/@scenoco-three/core/TESTING.md`: read it when writing tests.

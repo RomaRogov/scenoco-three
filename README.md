@@ -104,9 +104,9 @@ running game from its browser tool.
 | [`@scenoco-three/splines`](packages/splines) | Unity's Splines: tracks, rails and roads — meshes bent along a curve, prefabs placed by it, objects driven on it. |
 | [`@scenoco-three/terrain`](packages/terrain) | Unity's `Terrain` and `TerrainData`: ground from a heightmap, layers blended by weight, made in code or loaded from a compact file. |
 | [`@scenoco-three/unity`](packages/unity) | `scenoco-unity`: a game written into a Unity project — prefabs, scenes, meshes, materials, particles, the page as UI Toolkit, the input actions — with C# stubs holding its TypeScript, and commands that drive it in Play mode. |
-| [`@scenoco-three/tools`](packages/tools) | `scenoco check` — a scene only declares — and the read/edit layer an editor uses on scene files. |
+| [`@scenoco-three/tools`](packages/tools) | `scenoco check` — a scene only declares — and the `scenoco()` Vite plugin: [`@scenoco/tools`](https://github.com/RomaRogov/scenoco-kernel/tree/main/packages/tools) set up for three.js. |
 | [`@scenoco-three/create`](packages/create) | The starter `npm create @scenoco-three` copies. |
-| [`@scenoco-three/editor`](packages/editor) | A visual editor over the running game in development — a button on the page — that writes edits back into the `.tsx` files byte for byte. |
+| [`@scenoco/editor`](https://github.com/RomaRogov/scenoco-kernel/tree/main/packages/editor) | A visual editor over the running game in development — a button on the page — that writes edits back into the `.tsx` files byte for byte. |
 
 ## Testing it, or letting an agent look
 
@@ -134,7 +134,7 @@ npm run dev            # the game, as always — then Edit on the bar along its 
 The editor opens over the running game: pause it, step it, or reset to its first frame; the scene's
 nodes, and the selected one shown as its TSX with live values and a gizmo. Save writes the changes
 into the `.tsx` files they came from, one attribute at a time, everything else byte for byte. See
-[`packages/editor`](packages/editor).
+[`@scenoco/editor`](https://github.com/RomaRogov/scenoco-kernel/tree/main/packages/editor).
 
 ## This repo
 

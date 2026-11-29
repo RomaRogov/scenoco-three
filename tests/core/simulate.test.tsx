@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Mesh, PerspectiveCamera, Scene } from 'three';
+import { Mesh, OrthographicCamera, PerspectiveCamera, Scene } from 'three';
+import { threePort } from '../../packages/core/src/port';
 import { Vector3 } from 'three';
-import { Behaviour, Input, KeyCode, Screen, findObjectOfType, simulate } from '@scenoco-three/core';
+import { Behaviour, Input, KeyCode, SceneManager, Screen, Time, findObjectOfType, findObjectsOfType, simulate } from '@scenoco-three/core';
 
 class GameState extends Behaviour {
   phase: 'ready' | 'playing' = 'ready';
@@ -96,5 +97,53 @@ describe('simulate', () => {
     const game = simulate(() => <Scene />);
     expect(() => game.worldToScreen(new Vector3())).toThrow('Put one in it: <PerspectiveCamera position={[0, 2, 6]} />');
     game.dispose();
+  });
+
+  it('disposes the game before it when a test did not: the next one finds only its own', () => {
+    simulate(Main);
+    const first = findObjectOfType(GameState)!;
+    const game = simulate(Main);
+    expect(first.ended).toBe(true);
+    expect(findObjectsOfType(GameState)).toHaveLength(1);
+    game.dispose();
+  });
+
+  it('takes what a test tends to write: started on return, seconds or frames, update, find by class or name, destroy, the scene loaded', () => {
+    class Spawn extends Behaviour<Mesh> {
+      override start() {
+        this.node.position.set(5, 0, 0);
+      }
+    }
+    simulate(() => (<Scene><Mesh name="spawned"><Spawn /></Mesh></Scene>));
+    expect(findObjectOfType(Spawn)!.node.position.x).toBe(5); // a test that moves it now is not undone by its start
+
+    const game = simulate(Main);
+    const start = Time.frameCount;
+    game.stepSeconds(1.5);
+    expect(Time.frameCount - start).toBe(90);
+    game.stepFrames(3);
+    game.step(0.1); // not a whole count: seconds
+    game.update();
+    expect(Time.frameCount - start).toBe(100);
+
+    expect(game.find(GameState)).toBe(findObjectOfType(GameState));
+    expect(game.find('Walker')).toBeInstanceOf(Walker);
+    expect(game.findAll('Walker')).toHaveLength(1);
+    expect(game.find('Nothing')).toBeNull();
+    expect(game.findObjectOfType('Walker')).toBe(game.find(Walker)); // Unity's names too
+    expect(game.findObjectsOfType(Walker)).toEqual(game.findAll(Walker));
+
+    expect(game.currentScene).toBe(Main);
+    expect(SceneManager.activeScene!.name).toBe('Main');
+    game.destroy();
+    expect(game.find(GameState)).toBeNull();
+  });
+
+  it('fits an orthographic camera only to a size there is: a canvas not laid out yet leaves it as written', () => {
+    const camera = new OrthographicCamera(-6, 6, 6, -6, 0.1, 100);
+    threePort.fitCamera(camera, 0, 0);
+    expect([camera.left, camera.right]).toEqual([-6, 6]);
+    threePort.fitCamera(camera, 800, 400);
+    expect([camera.left, camera.right]).toEqual([-12, 12]);
   });
 });
