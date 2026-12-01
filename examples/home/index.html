@@ -2,224 +2,185 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>SceNoCo</title>
     <link rel="icon" href="data:," />
     <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt" />
-    <noscript><style>#stage { height: auto; } #frame { position: static; height: auto; overflow: visible; } .hero { position: static; height: auto; opacity: 1; transform: none; pointer-events: auto; } #view { display: none; }</style></noscript>
+    <noscript><style>#view { display: none; }</style></noscript>
     <style>
       html { background: #05070d; overflow-x: clip; }
-      html:has(body.source-open) { overflow: hidden; }
       body { margin: 0; color: #c9d6ea; font: 17px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
       canvas { display: block; }
-      /*
-       * The scene holds the screen while the page scrolls `--travel`, shrinking into a card under the
-       * headline; then both scroll away like the rest. A transform, so the canvas is not resized on
-       * every frame of the scroll. `--p` runs from 0 to 1, set by landing.ts.
-       */
-      #stage { --travel: 80svh; --end: 0.62; --p: 0; height: calc(100svh + var(--travel)); }
-      #frame { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-      /* The game draws in the view; the source panel takes its side of the page, as the editor's does. */
-      #view {
-        position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 100%;
-        transform: translateY(calc(var(--p) * -3svh)) scale(calc(1 - var(--p) * (1 - var(--end))));
-        border-radius: calc(var(--p) * 28px); outline: 1px solid rgb(74 240 224 / calc(var(--p) * 0.22));
-        transition: right 0.25s ease-out, bottom 0.25s ease-out;
-      }
-      body.source-open #view { right: min(760px, 58vw); }
+      a { color: #4af0e0; text-underline-offset: 3px; }
+      code { font: 0.92em ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #dbeafe; }
+      .page { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+      /* The first screen: what it is on the left, the scene itself on the right. */
       .hero {
-        position: absolute; inset: 0 0 auto; height: calc((1 - var(--end)) * 100svh - 3svh); box-sizing: border-box;
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4svh;
-        padding: 12px 20px; text-align: center; opacity: calc((var(--p) - 0.55) / 0.45);
-        transform: translateY(calc((1 - var(--p)) * 24px)); pointer-events: none;
+        display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center;
+        gap: clamp(28px, 4vw, 56px); min-height: min(100svh, 860px); box-sizing: border-box;
+        padding-top: clamp(32px, 6svh, 72px); padding-bottom: clamp(32px, 6svh, 72px);
       }
-      #stage.settled .hero { pointer-events: auto; }
-      .hero h1 { margin: 0; max-width: 20em; color: #fff; font-size: min(4.2vw, 7svh, 58px); line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
-      .hero p { margin: 0; max-width: 44em; font-size: min(17px, 2.4svh); line-height: 1.4; color: #9fb3cf; text-wrap: balance; }
-      .hero .aside { max-width: none; font-size: clamp(11px, 1.7svh, 13px); color: #8094b0; }
-      .hero .aside a { color: #4af0e0; text-underline-offset: 3px; }
-      .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+      .hero h1 { margin: 0; color: #fff; font-size: clamp(34px, 4.2vw, 56px); line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; }
+      .hero .lead { margin: 18px 0 0; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.5; color: #9fb3cf; text-wrap: pretty; }
+      .facts { display: grid; gap: 10px; margin: 26px 0 0; padding: 0; list-style: none; }
+      .facts li { position: relative; padding-left: 26px; font-size: 15.5px; line-height: 1.45; }
+      .facts li::before { content: ''; position: absolute; left: 4px; top: 0.55em; width: 8px; height: 8px; border-radius: 2px; background: #4af0e0; }
+      .facts b { color: #fff; font-weight: 600; }
+      .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
       .action {
         padding: 10px 18px; border-radius: 999px; border: 1px solid #2c4a6b; color: #dbeafe; text-decoration: none;
-        font-weight: 600; font-size: 15px; line-height: 1.2; transition: border-color 0.15s, color 0.15s;
+        font-weight: 600; font-size: 15px; line-height: 1.2; transition: border-color 0.15s, color 0.15s, background 0.15s;
       }
       .action.main { background: #dbeafe; border-color: #dbeafe; color: #05070d; }
       .action:hover, .action:focus-visible { border-color: #4af0e0; color: #fff; outline: none; }
       .action.main:hover, .action.main:focus-visible { background: #4af0e0; border-color: #4af0e0; color: #05070d; }
-      @media (max-width: 760px), (orientation: portrait) {
-        #stage { --end: 0.6; }
-        .hero h1 { font-size: min(7.6vw, 4.6svh); }
-        .hero p { font-size: min(15px, 1.9svh); }
-        .action { padding: 8px 14px; font-size: 14px; }
-      }
-      /* A phone on its side: the words need half the screen. */
-      @media (max-height: 480px) { #stage { --end: 0.5; } }
 
-      /* The page under the scene. */
-      .page { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-      .page h2 { margin: 0; color: #fff; font-size: clamp(27px, 3.6vw, 42px); line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
-      .page p { margin: 0; }
-      .page a { color: #4af0e0; text-underline-offset: 3px; }
-      .page section { padding: clamp(56px, 9vw, 112px) 0 0; }
-      .take { display: grid; grid-template-columns: 5fr 6fr; gap: 16px clamp(32px, 6vw, 80px); padding: clamp(32px, 5vw, 56px) 0; border-top: 1px solid #16243a; }
-      .take:first-child { border-top: 0; padding-top: 0; }
-      .take div { display: grid; gap: 14px; }
-      .take small { color: #6b7f99; font-size: 14px; line-height: 1.5; }
-      .wide { display: block; box-sizing: border-box; width: 100%; height: auto; margin-top: clamp(32px, 5vw, 56px); border-radius: 14px; border: 1px solid #1c2c44; }
-      .code { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 32px; }
-      .code pre { margin: 0; padding: 18px 20px; overflow: auto; border-radius: 14px; border: 1px solid #1c2c44; background: #080d18; font: 13px/1.6 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #c9d6ea; }
-      .start { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 24px; }
-      .start code { padding: 10px 16px; border-radius: 10px; border: 1px solid #1c2c44; background: #080d18; color: #fff; font: 15px/1.3 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-      .games { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 32px; }
-      .games a { display: block; border-radius: 14px; border: 1px solid #1c2c44; overflow: hidden; color: #dbeafe; text-decoration: none; font-weight: 600; transition: border-color 0.15s, transform 0.2s ease-out; }
+      /* The scene, in a card of its own: it never resizes as the page scrolls. */
+      #view {
+        position: relative; height: min(76svh, 680px); min-height: 360px; overflow: hidden;
+        border-radius: 20px; border: 1px solid #1c2c44; background: #05070d;
+      }
+      #source-button {
+        position: absolute; z-index: 1; top: 14px; right: 14px; padding: 8px 14px; border-radius: 999px;
+        border: 1px solid #2c4a6b; background: rgb(10 16 28 / 0.82); color: #dbeafe; backdrop-filter: blur(6px);
+        font: 600 13px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; text-decoration: none;
+        transition: border-color 0.15s, color 0.15s;
+      }
+      #source-button:hover, #source-button:focus-visible { border-color: #4af0e0; color: #fff; outline: none; }
+      .hint {
+        position: absolute; z-index: 1; left: 16px; bottom: 14px; pointer-events: none;
+        color: #8094b0; font-size: 13px; line-height: 1.3;
+      }
+
+      /* The page below the first screen. */
+      section { padding: clamp(56px, 8vw, 104px) 0 0; }
+      h2 { margin: 0; color: #fff; font-size: clamp(27px, 3.4vw, 40px); line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+      .sub { margin: 12px 0 0; max-width: 46em; color: #9fb3cf; }
+      .games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+      .games a {
+        display: flex; flex-direction: column; border-radius: 14px; border: 1px solid #1c2c44; overflow: hidden;
+        color: #c9d6ea; text-decoration: none; transition: border-color 0.15s, transform 0.2s ease-out;
+      }
       .games a:hover, .games a:focus-visible { border-color: #4af0e0; transform: translateY(-3px); outline: none; }
-      .games img { display: block; width: 100%; height: auto; background: #080d18; }
-      .games span { display: block; padding: 12px 14px; font-size: 15px; }
+      .games img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: #080d18; }
+      .games b { display: block; padding: 12px 14px 0; color: #fff; font-size: 15.5px; }
+      .games span { display: block; padding: 4px 14px 14px; color: #8094b0; font-size: 13.5px; line-height: 1.45; }
+
+      .takes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+      .take { padding: 24px 26px; border-radius: 14px; border: 1px solid #16243a; background: #070b14; }
+      .take h3 { margin: 0 0 10px; color: #fff; font-size: 19px; line-height: 1.3; }
+      .take p { margin: 0; color: #9fb3cf; font-size: 15.5px; line-height: 1.55; }
+      .take p + p { margin-top: 10px; }
+      .take small { display: block; margin-top: 12px; color: #6b7f99; font-size: 13.5px; line-height: 1.5; }
+      .wide { display: block; box-sizing: border-box; width: 100%; height: auto; margin-top: 16px; border-radius: 14px; border: 1px solid #1c2c44; }
+
+      .code { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
+      .code pre { margin: 0; padding: 18px 20px; overflow: auto; border-radius: 14px; border: 1px solid #1c2c44; background: #080d18; font: 13px/1.6 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #c9d6ea; }
+      .code pre code { font: inherit; color: inherit; }
+      .start { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 24px; }
+      .start code { padding: 10px 16px; border-radius: 10px; border: 1px solid #1c2c44; background: #080d18; color: #fff; font-size: 15px; overflow-wrap: anywhere; }
+
       details { border-top: 1px solid #16243a; }
       details:first-of-type { margin-top: 24px; }
       summary { padding: 16px 0; color: #dbeafe; font-weight: 600; cursor: pointer; }
       summary:hover { color: #fff; }
-      details p { padding: 0 0 20px; max-width: 46em; color: #9fb3cf; }
+      details p { margin: 0; padding: 0 0 20px; max-width: 46em; color: #9fb3cf; }
       footer.page { padding-top: 72px; padding-bottom: 48px; color: #6b7f99; font-size: 14px; line-height: 1.5; }
+      footer p { margin: 0 0 12px; }
       footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 20px; }
       footer .featured { margin-bottom: 20px; }
-      @media (max-width: 760px) {
-        .take, .code { grid-template-columns: minmax(0, 1fr); }
+
+      @media (max-width: 900px) {
+        .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+        #view { height: 62svh; }
+        .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .takes, .code { grid-template-columns: minmax(0, 1fr); }
         .code pre { font-size: 12px; }
-        .games { grid-template-columns: repeat(2, 1fr); }
       }
+
       /* Set by landing.ts, so what it never reveals is not hidden: no script, no fade. */
       .will-reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
       .will-reveal.in { opacity: 1; transform: none; }
       @media (prefers-reduced-motion: reduce) {
         .will-reveal { opacity: 1; transform: none; transition: none; }
-        #stage { --travel: 0svh; --end: 1; }
-        .hero { position: static; height: auto; opacity: 1; transform: none; pointer-events: auto; }
-        #frame { position: relative; height: auto; overflow: visible; }
-        #view { position: relative; height: 70svh; transform: none; }
-        #stage { height: auto; }
+        .games a { transition: none; }
       }
-      /* Says the page goes on, and lets a press through to the scene under it. */
-      .scroll-hint {
-        position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
-        display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
-        color: #9fb3cf; font-size: 13px; line-height: 1; letter-spacing: 0.08em; white-space: nowrap;
-        opacity: calc(1 - var(--p) * 4);
-      }
-      .scroll-hint svg { display: block; animation: nudge 1.8s ease-in-out infinite; }
-      @keyframes nudge { 50% { transform: translateY(5px); } }
-      @media (prefers-reduced-motion: reduce) { .scroll-hint { display: none; } }
-
-      /* The corner button and the panel it opens: this page's own source. */
-      #source-button {
-        position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); right: 16px;
-        padding: 8px 14px; border-radius: 999px; border: 1px solid #2c4a6b; cursor: pointer;
-        background: rgb(10 16 28 / 0.82); color: #dbeafe; backdrop-filter: blur(6px);
-        font: 600 13px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-        transition: border-color 0.15s, color 0.15s;
-      }
-      #source-button:hover, #source-button:focus-visible { border-color: #4af0e0; color: #ffffff; outline: none; }
-      #source {
-        position: fixed; z-index: 2; overscroll-behavior: contain; top: 0; right: 0; bottom: 0; width: min(760px, 58vw); display: flex; flex-direction: column;
-        background: rgb(7 11 20 / 0.94); backdrop-filter: blur(8px); border-left: 1px solid #1c2c44; color: #c9d6ea;
-        font: 13px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
-      }
-      #source[hidden] { display: none; }
-      @media (orientation: portrait) {
-        body.source-open #view { right: 0; bottom: 56%; }
-        #source { top: auto; left: 0; width: auto; height: 56%; border-left: 0; border-top: 1px solid #1c2c44; }
-      }
-      #source header { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; }
-      #source header p { margin: 0; flex: 1; color: #9fb3cf; }
-      #source header a { color: #4af0e0; text-decoration: none; white-space: nowrap; }
-      #source .close { border: 0; background: none; color: #9fb3cf; font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px; }
-      #source .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 10px; border-bottom: 1px solid #1c2c44; }
-      #source .tabs button {
-        border: 1px solid #1c2c44; border-radius: 6px; background: none; color: #9fb3cf; cursor: pointer;
-        padding: 4px 9px; font: 12px/1.3 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-      }
-      #source .tabs button.on { border-color: #4af0e0; color: #ffffff; }
-      #source pre { margin: 0; flex: 1; overflow: auto; padding: 14px 16px 28px; tab-size: 2; }
-      #source code { font: 12.5px/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #c9d6ea; }
-      .t-comment { color: #6b7f99; font-style: italic; } .t-string { color: #a5e3a0; } .t-tag { color: #4af0e0; }
-      .t-keyword { color: #c792ea; } .t-attr { color: #ffcb6b; } .t-type { color: #82aaff; } .t-number { color: #f78c6c; }
     </style>
   </head>
   <body>
-    <div id="stage">
-      <div id="frame">
-        <header class="hero">
-          <h1>Your coding agent can finally play the game it wrote.</h1>
-          <p>Unity's way of working on three.js, with scenes in TSX and a bridge that lets an LLM press, step, read and look at the running game.</p>
-          <div class="actions">
-            <a class="action main" href="#start">Start a game</a>
-            <a class="action" href="https://github.com/RomaRogov/scenoco-three">GitHub</a>
-          </div>
-          <p class="aside">Sorry guys, this landing was written by claude - by LLM for LLMs, heh. You can read my real thoughts in <a href="https://github.com/RomaRogov/scenoco-three#readme">README.md</a></p>
-        </header>
-        <div id="view">
-          <div class="scroll-hint" aria-hidden="true">
-            Scroll down
-            <svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l7 6 7-6" /></svg>
-          </div>
-          <button id="source-button" aria-controls="source" aria-expanded="false">&lt;/&gt; Source</button>
+    <header class="page hero">
+      <div>
+        <h1>A Unity-style game engine for three.js, made for coding agents.</h1>
+        <p class="lead">Scenes in TSX, logic in Unity's behaviours, rendering in plain three.js. Your agent writes it from what it already knows, then plays the running game to check its work.</p>
+        <ul class="facts">
+          <li><b>Nothing new to learn:</b> <code>&lt;Mesh&gt;</code> is <code>new Mesh()</code>, and <code>update</code>, coroutines and prefabs work as in Unity.</li>
+          <li><b>Fits in one read:</b> the rules and every signature are about 25 KB of Markdown.</li>
+          <li><b>Checked by <code>tsc</code>:</b> a wrong attribute or type fails at its line, with the fix.</li>
+          <li><b>Testable:</b> held clock, exact frames, input and state from any browser tool, or in Vitest without one.</li>
+          <li><b>A live editor</b> over the running game that writes your changes back into the TSX.</li>
+          <li><b>MIT, on npm,</b> with an export into a Unity project.</li>
+        </ul>
+        <div class="actions">
+          <a class="action main" href="#start">Start a game</a>
+          <a class="action" href="#games">Play the examples</a>
+          <a class="action" href="https://github.com/RomaRogov/scenoco-three">GitHub</a>
         </div>
       </div>
-    </div>
+      <div id="view">
+        <a id="source-button" href="https://github.com/RomaRogov/scenoco-three/blob/main/examples/home/src/scenes/Home.tsx" target="_blank" rel="noopener">&lt;/&gt; Source</a>
+        <p class="hint">Tap a letter, then drag its arrows.</p>
+      </div>
+    </header>
 
-    <main>
-      <div class="page">
-        <section id="why" aria-label="Why SceNoCo">
-          <article class="take" data-reveal>
-            <h2>An agent that can't play the game is only guessing.</h2>
-            <div>
-              <p>Reading code tells a model what should happen. SceNoCo lets it find out. In the browser it can hold the game's clock, step exact frames, press keys, read any field and take a screenshot of that frame.</p>
-              <p>A bot plays Breakout over 100 times faster than real time, so a whole level can be checked between two prompts.</p>
-              <small>In one test run with 10 planted bugs, Sonnet 5.5 found all 10 from the code either way. With the bridge it also confirmed all 10 in the running game; without it, 4.</small>
-            </div>
-          </article>
-          <article class="take" data-reveal>
-            <h2>Don't teach your model a new engine. It already knows two.</h2>
-            <div>
-              <p>Behaviours work like Unity's: <code>awake</code>, <code>start</code>, <code>update</code>, coroutines, prefabs. Everything on screen is plain three.js, so <code>&lt;Mesh&gt;</code> is <code>new Mesh()</code>.</p>
-              <p>There's no private vocabulary for an LLM to invent methods for. What it learned about both still applies.</p>
-            </div>
-          </article>
-          <article class="take" data-reveal>
-            <h2>A mistake should fail at the line that made it.</h2>
-            <div>
-              <p>Scenes are TSX, so <code>tsc</code> reads them. A misspelled attribute, a wrong value type or a reference to the wrong class is an error at the line it was written on, before anything runs.</p>
-              <p>Nothing is registered and nothing is looked up by name, so there's no table to forget to update.</p>
-            </div>
-          </article>
-          <article class="take" data-reveal>
-            <h2>Prompt to playable is the easy part. The tenth prompt is where games die.</h2>
-            <div>
-              <p>Vibe coding gets a first version out fast, then every change breaks something else. A SceNoCo scene only declares and its logic lives in small behaviours, so a change stays where it was made.</p>
-              <p>A person can still open it, read it and take over.</p>
-            </div>
-          </article>
-          <article class="take" data-reveal>
-            <h2>The editor belongs on the running game.</h2>
-            <div>
-              <p>Press Edit on the game you're already playing. Pause, step, move things and change any setting of any behaviour while you watch.</p>
-              <p>What you change is written back into the TSX, byte for byte around your edit. The file you and your agent share stays the only source.</p>
-            </div>
-          </article>
-          <img class="wide" data-reveal src="editor.jpg" width="1400" height="787" loading="lazy" alt="SceNoCo's editor open over a running game: the scene's nodes, and the selected one as live TSX" />
-          <article class="take" data-reveal style="margin-top: clamp(32px, 5vw, 56px)">
-            <h2>Starting on the web shouldn't trap you there.</h2>
-            <div>
-              <p>When a browser game earns a bigger life, <code>scenoco-unity</code> writes it into a real Unity project: prefabs, scenes, materials, particles, UI and input actions.</p>
-              <p>Your code arrives as C# stubs holding its TypeScript, ready for you or an agent to port.</p>
-            </div>
-          </article>
-        </section>
+    <main class="page">
+      <section id="games" data-reveal aria-labelledby="games-title">
+        <h2 id="games-title">Made with it. Play them here.</h2>
+        <p class="sub">Each was written by Claude and tuned in the editor. Their source is in the repository's <a href="https://github.com/RomaRogov/scenoco-three/tree/main/examples">examples</a>.</p>
+        <div class="games">
+          <a href="breakout/"><img src="shots/breakout.jpg" width="640" height="480" loading="lazy" alt="Breakout" /><b>Breakout</b><span>Three levels, Box2D, an HTML HUD, bloom and FM-synth music.</span></a>
+          <a href="td/"><img src="shots/td.jpg" width="640" height="480" loading="lazy" alt="Tiny Bastion" /><b>Tiny Bastion</b><span>Tower defence on a layered terrain: paths, towers, particles, sound.</span></a>
+          <a href="race/"><img src="shots/race.jpg" width="640" height="480" loading="lazy" alt="Spline Race" /><b>Spline Race</b><span>A road bent along a closed spline, with trees, lamps and cars along it.</span></a>
+          <a href="eggy/"><img src="shots/eggy.jpg" width="640" height="480" loading="lazy" alt="Eggy Roll" /><b>Eggy Roll</b><span>A Unity game ported, with runtime terrain and Rapier physics.</span></a>
+        </div>
+      </section>
 
-        <section data-reveal aria-labelledby="code">
-          <h2 id="code">That's the whole model.</h2>
-          <div class="code">
-            <pre><code>// A behaviour: Unity's lifecycle
+      <section id="why" aria-labelledby="why-title">
+        <h2 id="why-title" data-reveal>What you get.</h2>
+        <div class="takes">
+          <article class="take" data-reveal>
+            <h3>Your agent can play the game it wrote.</h3>
+            <p>In development the page has <code>window.__scenoco</code>. From Playwright or any browser tool, an agent holds the clock, steps exact frames, presses keys, clicks objects by class, reads state as data and outlines objects for a screenshot.</p>
+            <small>In one test with 10 planted bugs, Sonnet found all 10 from the code either way. With the bridge it confirmed all 10 in the running game; without it, 4.</small>
+          </article>
+          <article class="take" data-reveal>
+            <h3>No new engine to teach your model.</h3>
+            <p>Behaviours are Unity's: <code>awake</code>, <code>start</code>, <code>update</code>, coroutines, prefabs, <code>SceneManager</code>. Everything on screen is three.js. There is no private vocabulary for a model to invent methods for.</p>
+          </article>
+          <article class="take" data-reveal>
+            <h3>Mistakes fail at the line that made them.</h3>
+            <p>Scenes are TSX, so <code>tsc</code> reads them. A misspelled attribute, a wrong value type or a reference to the wrong class is an error before anything runs, and <code>scenoco check</code> says what to write instead.</p>
+          </article>
+          <article class="take" data-reveal>
+            <h3>The tenth change is as easy as the first.</h3>
+            <p>A scene only declares; each piece of logic is a small behaviour on the node it moves. A change stays where it was made, and a person can open the project and take over.</p>
+          </article>
+          <article class="take" data-reveal>
+            <h3>Edit the running game; the code follows.</h3>
+            <p>Press Edit on the game you're playing: pause, step, move things, change any setting of any behaviour. Save writes the change into the TSX it came from, everything else byte for byte.</p>
+          </article>
+          <article class="take" data-reveal>
+            <h3>Start on the web, continue in Unity.</h3>
+            <p><code>scenoco-unity</code> writes the game into a Unity project: prefabs, scenes, materials, particles, UI and input actions, with the code as C# stubs holding its TypeScript.</p>
+          </article>
+        </div>
+        <img class="wide" data-reveal src="editor.jpg" width="1920" height="1080" loading="lazy" alt="SceNoCo's editor open over a running game: the scene's nodes, and the selected one as live TSX" />
+      </section>
+
+      <section data-reveal aria-labelledby="code">
+        <h2 id="code">That's the whole model.</h2>
+        <div class="code">
+          <pre><code>// A behaviour: Unity's lifecycle
 export class Spinner extends Behaviour&lt;Mesh&gt; {
   speed = 1;
 
@@ -227,7 +188,7 @@ export class Spinner extends Behaviour&lt;Mesh&gt; {
     this.node.rotation.y += this.speed * dt;
   }
 }</code></pre>
-            <pre><code>// A scene: every tag is a class you import
+          <pre><code>// A scene: every tag is a class you import
 export const Main = () =&gt; (
   &lt;Scene&gt;
     &lt;PerspectiveCamera position={[0, 2, 5]} /&gt;
@@ -238,65 +199,59 @@ export const Main = () =&gt; (
     &lt;/Mesh&gt;
   &lt;/Scene&gt;
 );</code></pre>
-          </div>
-        </section>
+        </div>
+      </section>
 
-        <section data-reveal aria-labelledby="games">
-          <h2 id="games">Made with it. Play them here.</h2>
-          <div class="games">
-            <a href="breakout/"><img src="shots/breakout.jpg" width="640" height="480" loading="lazy" alt="Breakout" /><span>Breakout</span></a>
-            <a href="race/"><img src="shots/race.jpg" width="640" height="480" loading="lazy" alt="Spline Race" /><span>Spline Race</span></a>
-            <a href="td/"><img src="shots/td.jpg" width="640" height="480" loading="lazy" alt="Tiny Bastion" /><span>Tiny Bastion</span></a>
-            <a href="eggy/"><img src="shots/eggy.jpg" width="640" height="480" loading="lazy" alt="Eggy Roll" /><span>Eggy Roll</span></a>
-          </div>
-        </section>
+      <section id="start" data-reveal aria-labelledby="start-title">
+        <h2 id="start-title">Start with one line.</h2>
+        <div class="start">
+          <code>npm create @scenoco-three my-game</code>
+        </div>
+        <p class="sub" style="margin-top: 18px">The starter includes the rules card an agent reads first. Working in Claude Code? Install <a href="https://github.com/RomaRogov/scenoco-game">the skill</a>. Any other agent: point it at <a href="llms.txt">llms.txt</a>.</p>
+      </section>
 
-        <section id="start" data-reveal aria-labelledby="start-title">
-          <h2 id="start-title">Start with one line.</h2>
-          <div class="start">
-            <code>npm create @scenoco-three my-game</code>
-          </div>
-          <p style="margin-top: 18px">Working with an agent? Give it <a href="https://github.com/RomaRogov/scenoco-game">the skill</a>, or point it at <a href="llms.txt">llms.txt</a>.</p>
-        </section>
-
-        <section data-reveal aria-labelledby="questions">
-          <h2 id="questions">Questions</h2>
-          <details>
-            <summary>Is there a Unity-like game engine for three.js?</summary>
-            <p>Yes. SceNoCo is a Unity-style game engine for three.js. It brings Unity's component model, hooks, coroutines, prefabs, physics components and named input axes to the web, and rendering stays plain three.js. You install it from npm as a library, rather than downloading an editor app.</p>
-          </details>
-          <details>
-            <summary>Can I vibe code a 3D game with Claude, ChatGPT or Cursor?</summary>
-            <p>Yes. Any AI coding agent that can edit files and drive a browser can write a SceNoCo game and test it. The starter ships a rules card the agent reads, and <code>npm run check</code> reports its mistakes at the line it wrote them.</p>
-          </details>
-          <details>
-            <summary>How do I make a browser game with an LLM?</summary>
-            <p>Run <code>npm create @scenoco-three my-game</code> and describe your game to your agent. It writes behaviours and TSX scenes, runs the check, then plays the game through <code>window.__scenoco</code> to confirm that it works.</p>
-          </details>
-          <details>
-            <summary>Can an AI agent test the game it builds?</summary>
-            <p>Yes. In development, the page exposes a bridge the agent reaches through Playwright or any browser tool. It can pause the clock, step frames, send input, wait for a condition, read game state and take screenshots.</p>
-          </details>
-          <details>
-            <summary>Can I port a three.js game to Unity?</summary>
-            <p>A SceNoCo game can. <code>scenoco-unity</code> writes scenes, prefabs, meshes, materials, particles, UI and input into a Unity project. Game logic arrives as C# stubs holding the TypeScript, to be ported by you or an agent.</p>
-          </details>
-          <details>
-            <summary>How is it different from React Three Fiber?</summary>
-            <p>Scenes use React Three Fiber's attribute rules, but there's no React and no reconciler: TSX builds the objects once. Game logic lives in Unity-style behaviours instead of hooks and components.</p>
-          </details>
-          <details>
-            <summary>Is it free?</summary>
-            <p>Yes. SceNoCo is open source under the MIT licence.</p>
-          </details>
-        </section>
-      </div>
+      <section data-reveal aria-labelledby="questions">
+        <h2 id="questions">Questions</h2>
+        <details>
+          <summary>Is there a Unity-like game engine for three.js?</summary>
+          <p>Yes. SceNoCo is a Unity-style game engine for three.js. It brings Unity's component model, hooks, coroutines, prefabs, physics components and named input axes to the web, and rendering stays plain three.js. You install it from npm as a library, rather than downloading an editor app.</p>
+        </details>
+        <details>
+          <summary>Can I vibe code a 3D game with Claude, ChatGPT or Cursor?</summary>
+          <p>Yes. Any AI coding agent that can edit files and drive a browser can write a SceNoCo game and test it. The starter ships a rules card the agent reads, and <code>npm run check</code> reports its mistakes at the line it wrote them.</p>
+        </details>
+        <details>
+          <summary>How do I make a browser game with an LLM?</summary>
+          <p>Run <code>npm create @scenoco-three my-game</code> and describe your game to your agent. It writes behaviours and TSX scenes, runs the check, then plays the game through <code>window.__scenoco</code> to confirm that it works.</p>
+        </details>
+        <details>
+          <summary>Can an AI agent test the game it builds?</summary>
+          <p>Yes. In development, the page exposes a bridge the agent reaches through Playwright or any browser tool. It can pause the clock, step frames, send input, click objects, wait for a condition, read game state and take screenshots. The same game runs in Vitest with <code>simulate</code>, without a browser.</p>
+        </details>
+        <details>
+          <summary>Does the editor or the bridge end up in my release build?</summary>
+          <p>No. Both exist in development only; a production build contains neither.</p>
+        </details>
+        <details>
+          <summary>Can I port a three.js game to Unity?</summary>
+          <p>A SceNoCo game can. <code>scenoco-unity</code> writes scenes, prefabs, meshes, materials, particles, UI and input into a Unity project. Game logic arrives as C# stubs holding the TypeScript, to be ported by you or an agent.</p>
+        </details>
+        <details>
+          <summary>How is it different from React Three Fiber?</summary>
+          <p>Scenes use React Three Fiber's attribute rules, but there's no React and no reconciler: TSX builds the objects once. Game logic lives in Unity-style behaviours instead of hooks and components.</p>
+        </details>
+        <details>
+          <summary>Is it free?</summary>
+          <p>Yes. SceNoCo is open source under the MIT licence.</p>
+        </details>
+      </section>
     </main>
 
     <footer class="page">
       <nav aria-label="Links">
         <a href="https://github.com/RomaRogov/scenoco-three#readme">README</a>
         <a href="packages/core/API.md">API reference</a>
+        <a href="packages/core/TESTING.md">Testing</a>
         <a href="https://github.com/RomaRogov/scenoco-three">GitHub</a>
         <a href="https://www.npmjs.com/package/@scenoco-three/core">npm</a>
         <a href="llms.txt">llms.txt</a>
@@ -310,17 +265,9 @@ export const Main = () =&gt; (
           </div>
         </a>
       </div>
+      <p>This page was written with Claude. The author's own words are in the <a href="https://github.com/RomaRogov/scenoco-three#readme">README</a>.</p>
       <p>SceNoCo is not sponsored by or affiliated with Unity Technologies or its affiliates. Unity is a trademark or registered trademark of Unity Technologies or its affiliates in the U.S. and elsewhere.</p>
     </footer>
-    <aside id="source" hidden aria-label="This page's source">
-      <header>
-        <p>This page is these files. The scene only declares; what moves is a behaviour.</p>
-        <a class="github" href="https://github.com/RomaRogov/scenoco-three/tree/main/examples/home">On GitHub ↗</a>
-        <button class="close" aria-label="Close">×</button>
-      </header>
-      <nav class="tabs"></nav>
-      <pre><code></code></pre>
-    </aside>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

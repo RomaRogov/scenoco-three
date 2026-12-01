@@ -3,7 +3,7 @@
  * The project's site, built into `site/` for GitHub Pages:
  *
  * - `index.html` — `examples/home`, a SceNoCo scene: the word falls onto a grid, and a letter can be
- *   picked up and moved as in the editor. Scrolling shrinks it into the landing page below.
+ *   picked up and moved as in the editor, in a card beside the landing page's headline.
  * - `<example>/` — every other example's production build, playable, in a folder of its own name.
  * - `llms.txt`, `llms-full.txt` and the markdown they link to — what coding agents read.
  * - What search engines read: the home page's title, description, preview card and structured data,
