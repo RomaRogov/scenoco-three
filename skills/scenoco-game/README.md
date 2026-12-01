@@ -5,7 +5,8 @@ A skill for making or changing a browser game with [SceNoCo](https://github.com/
 Install it in Claude Code:
 
 ```
-/plugin install scenoco-game --marketplace RomaRogov/scenoco-game
+/plugin marketplace add RomaRogov/scenoco-game
+/plugin install scenoco-game@scenoco
 ```
 
 It gives an agent the whole workflow: read the rules card, write the game, run `npm run check`, then play it in a real browser through `window.__scenoco` until each phase is proven.

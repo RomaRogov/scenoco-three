@@ -74,7 +74,8 @@ The starter comes with an `AGENTS.md` rules card, so an agent working in the pro
 SceNoCo works before it writes. For Claude Code, the workflow is a skill:
 
 ```
-/plugin install scenoco-game --marketplace RomaRogov/scenoco-game
+/plugin marketplace add RomaRogov/scenoco-game
+/plugin install scenoco-game@scenoco
 ```
 
 ## Examples
