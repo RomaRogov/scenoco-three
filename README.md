@@ -71,12 +71,20 @@ play(Main);
 ```
 
 The starter comes with an `AGENTS.md` rules card, so an agent working in the project reads how
-SceNoCo works before it writes. For Claude Code, the workflow is a skill:
+SceNoCo works before it writes. The workflow is also a plugin, in Claude Code:
 
 ```
 /plugin marketplace add RomaRogov/scenoco-game
 /plugin install scenoco-game@scenoco
 ```
+
+and in Antigravity:
+
+```
+agy plugin install https://github.com/RomaRogov/scenoco-game
+```
+
+Other agents read [`skills/scenoco-game/SKILL.md`](skills/scenoco-game/SKILL.md).
 
 ## Examples
 

@@ -1,0 +1,55 @@
+# Keeps RomaRogov/scenoco-game a copy of the plugin at this repository's root (scripts/skill-mirror.mjs).
+# Pushes with a deploy key that can write to scenoco-game alone: its public half under that repository's
+# Settings → Deploy keys (write access), its private half here as the secret SCENOCO_GAME_DEPLOY_KEY.
+# A release tag is copied too, onto the mirror's commit for it.
+name: skill-mirror
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - .claude-plugin/**
+      - .antigravity-plugin/**
+      - skills/**
+      - assets/logo.png
+      - LICENSE
+      - scripts/skill-mirror.mjs
+  workflow_dispatch:
+
+concurrency: skill-mirror
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          repository: RomaRogov/scenoco-game
+          ssh-key: ${{ secrets.SCENOCO_GAME_DEPLOY_KEY }}
+          path: mirror
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node source/scripts/skill-mirror.mjs mirror
+      - name: Commit and push
+        working-directory: mirror
+        env:
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Plugin from scenoco-three@${SHA::7}"
+            git push origin HEAD
+          fi
+          if [[ "$REF" == refs/tags/* ]]; then
+            git tag -f "$REF_NAME"
+            git push -f origin "$REF_NAME"
+          fi

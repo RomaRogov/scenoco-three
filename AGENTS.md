@@ -139,6 +139,12 @@ A release is a tag: `git tag vX.Y.Z && git push origin vX.Y.Z` runs `.github/wor
 which checks everything again and publishes every package at the version in its `package.json`. All
 packages share one version; bump them together.
 
+The repository's root is also the `scenoco-game` agent plugin, for Claude Code (`.claude-plugin/`) and
+Antigravity (`.antigravity-plugin/`): the skill is `skills/scenoco-game/SKILL.md`, and both manifests carry
+the packages' version. `scripts/skill-mirror.mjs` copies the plugin alone into RomaRogov/scenoco-game, for
+services that won't take a repository this size; `.github/workflows/skill-mirror.yml` runs it on every push
+to `main` that touches the plugin, and copies release tags.
+
 ## Done means
 
 Typecheck clean, tests green, `npm run build` passes, new behaviour has a test, and anything that

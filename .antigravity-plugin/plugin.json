@@ -1,0 +1,18 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "scenoco-game",
+  "displayName": "SceNoCo Game",
+  "version": "1.8.0",
+  "description": "Make, change, test and debug browser games with SceNoCo: three.js scenes in TSX and Unity-style behaviours, proven by playing them in a real browser.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Make a 3D endless runner with SceNoCo",
+    "Add a tower that shoots the nearest enemy to my SceNoCo game",
+    "Play my game through window.__scenoco and check a round can be won"
+  ],
+  "author": { "name": "Roman Rogov", "url": "https://github.com/RomaRogov" },
+  "homepage": "https://romarogov.github.io/scenoco-three/",
+  "repository": "https://github.com/RomaRogov/scenoco-game",
+  "license": "MIT",
+  "keywords": ["gamedev", "game-development", "browser-game", "web-game", "threejs", "webgl", "unity", "tsx", "typescript", "game-engine", "playwright", "scenoco"]
+}

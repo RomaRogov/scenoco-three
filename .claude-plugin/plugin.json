@@ -10,6 +10,5 @@
   "keywords": ["gamedev", "game-development", "browser-game", "web-game", "threejs", "three.js", "webgl", "unity", "tsx", "typescript", "game-engine", "playwright", "scenoco"],
   "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://github.com/RomaRogov/scenoco-three/blob/main/packages/core/API.md",
-  "supportUrl": "https://github.com/RomaRogov/scenoco-three/issues",
-  "skills": "./"
+  "supportUrl": "https://github.com/RomaRogov/scenoco-three/issues"
 }
