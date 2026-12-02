@@ -15,7 +15,7 @@ the same running game.
 ## Why SceNoCo
 
 - **Nothing new to learn.** Scenes are three.js classes written as TSX; logic is Unity's
-  `Behaviour` — `awake`, `start`, `update`, coroutines, `instantiate`, `SceneManager`, `Input`.
+  `Behaviour` - `awake`, `start`, `update`, coroutines, `instantiate`, `SceneManager`, `Input`.
   No DSL, no registry, no reconciler: models write it from what they already know.
 - **The whole engine fits in an agent's context.** The rules card and every signature are ~25 KB of
   Markdown (about 6–7k tokens) — one read, no lookups.
@@ -86,7 +86,7 @@ SceNoCo works before it writes. For Claude Code, the workflow is a skill:
 | [Tiny Bastion](examples/td) | tower defence on a layered terrain: paths, towers, particles, sound, a menu and levels | [play](https://romarogov.github.io/scenoco-three/td/) |
 | [Spline Race](examples/race) | one modelled road piece bent along a closed spline, lamps and trees placed along it, cars driving it | [play](https://romarogov.github.io/scenoco-three/race/) |
 | [Eggy Roll](examples/eggy) | a Unity game ported: terrain generated at runtime, Rapier physics tuned against the original | [play](https://romarogov.github.io/scenoco-three/eggy/) |
-| [Homepage](examples/home) | the project's own site — open it and press **Source** | [open](https://romarogov.github.io/scenoco-three/) |
+| [Homepage](examples/home) | the project's own site | [open](https://romarogov.github.io/scenoco-three/) |
 
 All of them were written by Claude and polished in the editor.
 
@@ -165,8 +165,7 @@ I'm a game developer ([LinkedIn](https://www.linkedin.com/in/romarogov)), mostly
 Watching LLMs generate games, the problem I kept hitting was what to do with the output: a single
 file that grows with every edit, that no person wants to maintain. SceNoCo is my answer — the
 structure game developers already use, in the languages models already write well, so the code an
-agent produces is code you can open, read and keep working on. It was built over four months with
-Claude; I read the code it writes, and you are welcome to as well.
+agent produces is code you can open, read and keep working on.
 
 ## Working on this repo
 
@@ -182,7 +181,7 @@ Working on it with an agent? Start at [`AGENTS.md`](AGENTS.md).
 
 ## License
 
-[MIT](LICENSE), with Robert Penner's easing equations under their own notice there.
+[MIT](LICENSE).
 
 SceNoCo is not sponsored by or affiliated with Unity Technologies or its affiliates. Unity is a trademark or
 registered trademark of Unity Technologies or its affiliates in the U.S. and elsewhere. Nor is it affiliated with
